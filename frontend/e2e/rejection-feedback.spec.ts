@@ -212,20 +212,72 @@ test("moved on in another tab, an open Add feedback keeps what you typed", async
   await expect(editDialog(page).getByLabel(box)).toHaveValue("Still typing");
 });
 
-test("an empty confirm doesn't clear feedback saved in another tab meanwhile", async ({ page, request }) => {
-  const app = await add(request, "Feedback Two Tabs Co", "rejected");
-  await request.post(`/api/v1/applications/${app.id}/move`, { data: { to_stage: "applied" } });
-  await page.clock.install();
-  await page.goto(`/applications/${app.id}`);
+for (const [what, before] of [
+  ["empty", null],
+  ["unchanged", "Earlier"],
+] as const) {
+  test(`${what} dialogs leave feedback saved in another tab meanwhile alone`, async ({ page, request }) => {
+    const app = await add(request, `Feedback Two Tabs ${what}`, "rejected");
+    const elsewhere = async (feedback: string) => {
+      const url = `/api/v1/applications/${app.id}/rejection-feedback`;
+      expect((await request.put(url, { data: { feedback } })).ok()).toBe(true);
+    };
+    const comeBack = async () => {
+      await page.clock.runFor(120_000);
+      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+    };
+    if (before) await elsewhere(before);
+    await page.clock.install();
+    await page.goto(`/applications/${app.id}`);
+    // Add or edit, saved without typing.
+    await page.getByRole("button", { name: before ? "Edit feedback" : "Add feedback" }).click();
+    await expect(editDialog(page).getByLabel(box)).toHaveValue(before ?? "");
+    await elsewhere("Newer");
+    await comeBack();
+    await expect(page.getByText("Newer")).toBeVisible();
+    await editDialog(page).getByRole("button", { name: "Save" }).click();
+    await page.clock.runFor(1_000);
+    await expect(editDialog(page)).toBeHidden();
+    expect((await app.read()).rejection_feedback).toBe("Newer");
+
+    // The move to Rejected, confirmed without typing.
+    if (!before)
+      await request.put(`/api/v1/applications/${app.id}/rejection-feedback`, { data: { feedback: null } });
+    await request.post(`/api/v1/applications/${app.id}/move`, { data: { to_stage: "applied" } });
+    await page.reload();
+    await move(page, "Rejected");
+    await expect(rejectDialog(page).getByLabel(box)).toHaveValue(before ? "Newer" : "");
+    await elsewhere("Newest");
+    await comeBack();
+    await expect(page.getByText("Newest")).toBeVisible();
+    await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+    await expect.poll(async () => (await app.read()).stage).toBe("rejected");
+    expect((await app.read()).rejection_feedback).toBe("Newest");
+  });
+}
+
+test("Back to another application closes the dialog, so it can't move the wrong one", async ({
+  page,
+  request,
+}) => {
+  const first = await add(request, "Feedback Back One");
+  const second = await add(request, "Feedback Back Two");
+  await page.goto(`/applications/${first.id}`);
+  await expect(page.getByRole("link", { name: "Feedback Back One" }).first()).toBeVisible();
+  // On to the second without a reload, as a link between them would.
+  await page.evaluate((to) => {
+    history.pushState({}, "", to);
+    dispatchEvent(new PopStateEvent("popstate"));
+  }, `/applications/${second.id}`);
+  await expect(page.getByRole("link", { name: "Feedback Back Two" }).first()).toBeVisible();
   await move(page, "Rejected");
-  await expect(rejectDialog(page).getByLabel(box)).toHaveValue("");
-  await request.put(`/api/v1/applications/${app.id}/rejection-feedback`, { data: { feedback: "Elsewhere" } });
-  await page.clock.runFor(120_000);
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
-  await expect(page.getByText("Elsewhere")).toBeVisible();
-  await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
-  await expect.poll(async () => (await app.read()).stage).toBe("rejected");
-  expect((await app.read()).rejection_feedback).toBe("Elsewhere");
+  await rejectDialog(page).getByLabel(box).fill("About the second");
+  await page.goBack();
+  await expect(page.getByRole("link", { name: "Feedback Back One" }).first()).toBeVisible();
+  await expect(rejectDialog(page)).toBeHidden();
+  // And nothing of the second is left on the first's page.
+  await expect(page.getByRole("link", { name: "Feedback Back Two" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Move to…" })).toHaveCount(1);
 });
 
 test("long feedback is folded until you ask for all of it", async ({ page, request }) => {

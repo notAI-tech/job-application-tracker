@@ -24,12 +24,15 @@ function FeedbackModal({
   hint?: string;
   confirm: string;
   loading: boolean;
-  onSave: (text: string) => void;
+  /** With what `feedbackToSend` makes of the text: undefined when there's nothing to change. */
+  onSave: (feedback: string | undefined) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation(["applications", "common"]);
   useKeepsEscape();
-  const [initial] = useState(app.rejection_feedback ?? "");
+  // As it was when the dialog opened, whatever a refresh brings.
+  const [before] = useState(app.rejection_feedback);
+  const initial = before ?? "";
   const [text, setText] = useState(initial);
   // Counted as the server does (characters, not UTF-16 units), and never cut short: a pasted
   // email that's too long says so instead of losing its end.
@@ -68,7 +71,7 @@ function FeedbackModal({
           <Button variant="default" onClick={onClose} disabled={loading}>
             {t("common:actions.cancel")}
           </Button>
-          <Button onClick={() => onSave(text)} disabled={tooLong} loading={loading}>
+          <Button onClick={() => onSave(feedbackToSend(text, before))} disabled={tooLong} loading={loading}>
             {confirm}
           </Button>
         </Group>
@@ -94,9 +97,7 @@ export function RejectModal({
 }) {
   const { t } = useTranslation("applications");
   const move = useMoveApplication();
-  // As it was when the dialog opened: an empty box clears only feedback you could see in it, not
-  // some saved in another tab since.
-  const [before] = useState(app.rejection_feedback);
+  const [before] = useState(app.rejection_feedback); // the hint goes with the text it opened with
   const title = t("rejection.moveTo", { stage: stageName(stage) });
   return (
     <FeedbackModal
@@ -106,13 +107,13 @@ export function RejectModal({
       confirm={title}
       loading={move.isPending}
       onClose={onClose}
-      onSave={(text) =>
+      onSave={(rejectionFeedback) =>
         move.mutate(
           {
             id: app.id,
             to_stage: stage.id,
             stageName: stage.name,
-            rejectionFeedback: feedbackToSend(text, before),
+            rejectionFeedback,
           },
           {
             onSuccess: () => {
@@ -178,7 +179,9 @@ export function RejectionFeedbackCard({ app }: { app: ApplicationDetail }) {
           loading={save.isPending}
           onClose={() => setEditing(false)}
           onSave={(text) =>
-            save.mutate({ id: app.id, feedback: text }, { onSuccess: () => setEditing(false) })
+            text === undefined
+              ? setEditing(false)
+              : save.mutate({ id: app.id, feedback: text }, { onSuccess: () => setEditing(false) })
           }
         />
       )}

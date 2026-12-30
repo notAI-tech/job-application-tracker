@@ -353,9 +353,9 @@ export function ApplicationDrawer({ id, onClose }: { id: string | null; onClose:
         <Loader />
       ) : (
         <QuickViewDialogs value={countDialog}>
-          <Stack>
+          <Stack key={app.id}>
             <ApplicationSummary app={app} canReschedule />
-            <RejectionFeedbackCard key={app.id} app={app} />
+            <RejectionFeedbackCard app={app} />
             <AtAGlance app={app} />
             <Button
               component={Link}
@@ -368,7 +368,7 @@ export function ApplicationDrawer({ id, onClose }: { id: string | null; onClose:
               {t("summary.openFullPage")}
             </Button>
             <Divider label={t("log.title")} labelPosition="left" />
-            <LogActivity key={app.id} id={app.id} />
+            <LogActivity id={app.id} />
             <Divider label={t("timeline.title")} labelPosition="left" />
             <ApplicationTimeline app={app} />
           </Stack>

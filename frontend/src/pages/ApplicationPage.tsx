@@ -297,14 +297,15 @@ export function ApplicationPage() {
       ) : isLoading || !app ? (
         <Loader />
       ) : (
-        <Grid gap="lg">
+        // Keyed by id: another application starts afresh, with no dialog or unsaved edit from this
+        // one. Not by updated_at: other changes (archive, moves) keep unsaved edits.
+        <Grid key={app.id} gap="lg">
           <Grid.Col span={{ base: 12, md: 8 }}>
             <Stack>
               <ApplicationSummary app={app} />
-              <RejectionFeedbackCard key={app.id} app={app} />
+              <RejectionFeedbackCard app={app} />
               <AtAGlance app={app} />
-              {/* keyed by id, not updated_at: other changes (archive, moves) keep unsaved edits */}
-              <DetailsCard key={app.id} app={app} />
+              <DetailsCard app={app} />
               <InterviewsCard applicationId={app.id} />
               <SentDocumentsCard app={app} />
               <OffersCard applicationId={app.id} roleId={app.role_id} />

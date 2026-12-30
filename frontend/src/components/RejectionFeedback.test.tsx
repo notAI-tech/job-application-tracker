@@ -169,6 +169,7 @@ describe("the feedback on an application", () => {
 it("sends feedback with a move when there's some, or some to clear", () => {
   expect(feedbackToSend(" As typed \n", null)).toBe(" As typed \n");
   expect(feedbackToSend("", "Earlier")).toBe("");
+  expect(feedbackToSend("Earlier", "Earlier")).toBeUndefined(); // unchanged: leave it alone
   expect(feedbackToSend(" ", null)).toBeUndefined();
   expect(feedbackToSend("", undefined)).toBeUndefined(); // an older server
 });
