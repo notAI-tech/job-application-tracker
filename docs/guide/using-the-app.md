@@ -268,7 +268,7 @@ before this came in got the same step when you upgraded (with the `initial` stag
 Everything about one application:
 
 - **Move to…**, **Undo last move**, and its stage, current round and tags.
-- **Their feedback**, once it's been rejected (see [below](#their-feedback)).
+- **Their feedback**, at Rejected or once there is some (see [below](#their-feedback)).
 - **Route**: how it came about (through a recruiter at an agency, directly, a referral), with
   the recruiter, agency or company linked to their page.
 - **At a glance**: what this application needs, by the same rules as
