@@ -216,13 +216,24 @@ test.describe("their feedback", () => {
   test("going Back to another application doesn't take the dialog along", async ({ page, request }) => {
     const first = await openNew(page, request);
     // The same job again, so each page links to the other.
-    await openNew(page, request, { company_name: first.company, role_title: first.role });
+    const again = await request.post("/api/v1/applications/quick", {
+      data: {
+        company_name: first.company,
+        role_title: first.role,
+        route: "direct",
+        stage: "applied",
+        tags: [],
+      },
+    });
+    const second = (await again.json()) as { id: string };
+    await page.goto(`/applications/${second.id}`);
     await page.locator(`a[href="/applications/${first.id}"]`).first().click();
     await expect(page).toHaveURL(new RegExp(first.id));
     await move(page, "Rejected");
     await dialog(page).getByLabel("What did they say?").fill("About the first one");
     await page.goBack();
-    await expect(page).not.toHaveURL(new RegExp(first.id));
+    await expect(page).toHaveURL(new RegExp(second.id));
+    await expect(page.getByRole("heading", { name: first.role })).toBeVisible();
     await expect(dialog(page)).toBeHidden();
   });
 
@@ -243,6 +254,7 @@ test.describe("their feedback", () => {
     await page.getByText(app.company, { exact: true }).click();
     const quickView = page.getByRole("dialog", { name: "Application", exact: true });
     await move(page, "Rejected");
+    await expect(dialog(page).getByLabel("What did they say?")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toBeHidden();
     await expect(quickView).toBeVisible();
@@ -250,6 +262,7 @@ test.describe("their feedback", () => {
     await move(page, "Rejected");
     await dialog(page).getByLabel("What did they say?").fill("A long email");
     await dialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+    await expect(dialog(page).getByRole("button", { name: "Cancel" })).toBeDisabled(); // saving
     await page.keyboard.press("Escape");
     fail();
     await expect(page.getByText("That didn't work")).toBeVisible();
