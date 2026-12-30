@@ -36,6 +36,7 @@ import {
 } from "../utils/board";
 import { ago } from "../utils/time";
 import { RoundBadge } from "./Interviews";
+import { REJECTED, RejectModal } from "./RejectionFeedback";
 
 // Space picks a card up and drops it; Enter is left free to open the card.
 const KEYBOARD_CODES = { start: ["Space"], cancel: ["Escape"], end: ["Space"] };
@@ -195,6 +196,8 @@ export function Board({
 }) {
   const { t } = useTranslation("applications");
   const [active, setActive] = useState<ApplicationRow | null>(null);
+  // Dropped on Rejected: the card stays where it is until you confirm.
+  const [rejecting, setRejecting] = useState<{ row: ApplicationRow; notice?: string } | null>(null);
   const [showClosed, setShowClosed] = useState(false);
   // Remembered: a column per interview round, or one per stage.
   const [byRound, setByRound] = useLocalStorage<boolean>({
@@ -230,6 +233,10 @@ export function Board({
     if (plan.do === "refuse")
       notifications.show({ color: "orange", title: plan.title, message: plan.message });
     if (plan.do !== "move") return;
+    if (plan.to === REJECTED) {
+      setRejecting({ row, notice: plan.notice });
+      return;
+    }
     move.mutate({ id: row.id, to_stage: plan.to, stageName: names.get(plan.to) });
     if (plan.notice) notifications.show({ message: plan.notice });
   };
@@ -287,6 +294,14 @@ export function Board({
           )}
         </DragOverlay>
       </DndContext>
+      {rejecting && (
+        <RejectModal
+          app={rejecting.row}
+          stage={names.get(REJECTED) ?? REJECTED}
+          onMoved={() => rejecting.notice && notifications.show({ message: rejecting.notice })}
+          onClose={() => setRejecting(null)}
+        />
+      )}
     </Stack>
   );
 }

@@ -98,6 +98,26 @@ export default {
     loadFailed: "Couldn't load this application",
     somethingWrong: "Something went wrong.",
   },
+  // What they said when they turned you down: asked for on the way to Rejected, then shown on the
+  // quick view and the application page. {{stage}} is Rejected, or your own name for it.
+  rejection: {
+    title: "Their feedback",
+    none: "No feedback added.",
+    add: "Add",
+    addNamed: "Add their feedback",
+    addHint: "Kept as you write it",
+    edit: "Edit",
+    editNamed: "Edit their feedback",
+    editHint: "Kept as you write it; empty it to remove it",
+    moveTitle: "Move to {{stage}}",
+    moveHint: "Optional: you can add or change it later on the application",
+    move: "Move to {{stage}}",
+    where: "{{role}} at {{company}}",
+    label: "What did they say?",
+    placeholder: "Paste their email, or jot down what they told you",
+    tooLong_one: "{{count}} character too long",
+    tooLong_other: "{{count}} characters too long",
+  },
   // The route line, with the recruiter, agency and company linked to their pages.
   routeLine: {
     throughAgency: "Through an agency",

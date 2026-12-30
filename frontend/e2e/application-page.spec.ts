@@ -165,6 +165,65 @@ test.describe("moving it", () => {
   });
 });
 
+test.describe("their feedback", () => {
+  const dialog = (page: Page) => page.getByRole("dialog", { name: /Rejected|their feedback/ });
+  const feedback = (page: Page) => page.getByRole("group", { name: "Their feedback" });
+  const saved = async (request: APIRequestContext, id: string) =>
+    (
+      (await (await request.get(`/api/v1/applications/${id}`)).json()) as {
+        rejection_feedback: string | null;
+      }
+    ).rejection_feedback;
+
+  test("added with the move to Rejected, edited, then removed", async ({ page, request }) => {
+    const app = await openNew(page, request);
+    await expect(feedback(page)).toBeHidden();
+    await move(page, "Rejected");
+    await dialog(page).getByLabel("What did they say?").fill("Strong design.\n\nWanted more Go.");
+    expect((await app.read()).stage).toBe("applied");
+    await dialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+    await expect(feedback(page)).toContainText("Wanted more Go.");
+    expect((await app.read()).stage).toBe("rejected");
+
+    await page.reload();
+    await feedback(page).getByRole("button", { name: "Edit their feedback" }).click();
+    await dialog(page).getByLabel("What did they say?").fill("Went with someone local.");
+    await dialog(page).getByRole("button", { name: "Save" }).click();
+    await expect(feedback(page)).toContainText("Went with someone local.");
+    expect(await saved(request, app.id)).toBe("Went with someone local.");
+
+    await feedback(page).getByRole("button", { name: "Edit their feedback" }).click();
+    await dialog(page).getByLabel("What did they say?").fill("");
+    await dialog(page).getByRole("button", { name: "Save" }).click();
+    await expect(feedback(page)).toContainText("No feedback added.");
+    expect(await saved(request, app.id)).toBeNull();
+  });
+
+  test("a move that fails keeps what you typed", async ({ page, request, problems }) => {
+    problems.allow(/\/move/);
+    const app = await openNew(page, request);
+    await page.route("**/move", (route) =>
+      route.fulfill({ status: 500, json: { detail: "Server says no" } }),
+    );
+    await move(page, "Rejected");
+    await dialog(page).getByLabel("What did they say?").fill("Wanted more Go");
+    await dialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+    await expect(page.getByText("That didn't work")).toBeVisible();
+    await expect(dialog(page).getByLabel("What did they say?")).toHaveValue("Wanted more Go");
+    expect((await app.read()).stage).toBe("applied");
+  });
+
+  test("the quick view has it too", async ({ page, request }) => {
+    const app = await openNew(page, request, { stage: "rejected" });
+    await page.goto("/applications");
+    await page.getByText(app.company, { exact: true }).click();
+    await feedback(page).getByRole("button", { name: "Add their feedback" }).click();
+    await dialog(page).getByLabel("What did they say?").fill("Too junior");
+    await dialog(page).getByRole("button", { name: "Save" }).click();
+    await expect(feedback(page)).toContainText("Too junior");
+  });
+});
+
 test.describe("waiting and replies", () => {
   test("I've replied, then They've replied, then Read it", async ({ page, request }) => {
     const app = await openNew(page, request);

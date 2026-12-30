@@ -22,6 +22,7 @@ interface Row {
   id: string;
   role_title: string;
   stage: string;
+  rejection_feedback: string | null;
 }
 const rows = async (request: APIRequestContext): Promise<Row[]> =>
   (await request.get("/api/v1/applications")).json();
@@ -238,9 +239,33 @@ test.describe("dragging with the mouse", () => {
     await addCard(page, request, "Drag Closed Ltd", "Drag Closed");
     await expect(column(page, "Rejected")).toBeHidden();
     await drag(page, card(page, "Drag Closed Ltd", "Drag Closed"), "Rejected", "Drag Closed Ltd");
+    await page.getByRole("dialog").getByRole("button", { name: "Move to Rejected" }).click();
     await expect(page.getByText("Drag Closed Ltd moved to Rejected")).toBeVisible();
     await expect.poll(() => stageOf(request, "Drag Closed")).toBe("rejected");
     await expect(card(page, "Drag Closed Ltd", "Drag Closed")).toBeHidden();
+  });
+
+  test("dropping on Rejected asks for their feedback, and moves nothing until confirmed", async ({
+    page,
+    request,
+  }) => {
+    await addCard(page, request, "Drag Reject Ltd", "Drag Reject");
+    const moves = watchMoves(page);
+    const dialog = page.getByRole("dialog", { name: "Move to Rejected" });
+    await drag(page, card(page, "Drag Reject Ltd", "Drag Reject"), "Rejected", "Drag Reject Ltd");
+    await dialog.getByLabel("What did they say?").fill("Not this time");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(column(page, "Applied").getByLabel("Drag Reject Ltd: Drag Reject")).toBeVisible();
+    expect(moves).toEqual([]);
+
+    await drag(page, card(page, "Drag Reject Ltd", "Drag Reject"), "Rejected", "Drag Reject Ltd");
+    await expect(dialog.getByLabel("What did they say?")).toHaveValue("");
+    await dialog.getByLabel("What did they say?").fill("Wanted more Go");
+    await dialog.getByRole("button", { name: "Move to Rejected" }).click();
+    await expect(page.getByText("Drag Reject Ltd moved to Rejected")).toBeVisible();
+    const saved = (await rows(request)).find((r) => r.role_title === "Drag Reject");
+    expect([saved?.stage, saved?.rejection_feedback]).toEqual(["rejected", "Wanted more Go"]);
   });
 
   test("a short drag that comes back to its own column doesn't open the card", async ({ page, request }) => {
@@ -287,6 +312,9 @@ test.describe("at a normal window width", () => {
       timeout: 15_000,
     });
     await page.mouse.up();
+    // Rejected asks for their feedback first; the others move straight away.
+    const confirm = page.getByRole("dialog").getByRole("button", { name: "Move to Rejected" });
+    if (((await said(page).textContent()) ?? "").includes("dropped on Rejected")) await confirm.click();
     await expect.poll(() => stageOf(request, "Drag Far")).toMatch(/rejected|withdrawn|ghosted/);
   });
 });
@@ -317,6 +345,22 @@ test.describe("dragging with the keyboard", () => {
     await page.keyboard.press("Space");
     await expect(said(page)).toContainText("Key Move Ltd dropped on Screen.");
     await expect.poll(() => stageOf(request, "Key Move")).toBe("screen");
+  });
+
+  test("dropped on Rejected, you can type their feedback straight away", async ({ page, request }) => {
+    await addCard(page, request, "Key Reject Ltd", "Key Reject", "offer"); // a few columns away
+    await card(page, "Key Reject Ltd", "Key Reject").focus();
+    await page.keyboard.press("Space");
+    await expect(async () => {
+      await page.keyboard.press("ArrowRight");
+      await expect(said(page)).toContainText("Key Reject Ltd is over Rejected.", { timeout: 100 });
+    }).toPass({ timeout: 15_000, intervals: [20] });
+    await page.keyboard.press("Space");
+    const box = page.getByRole("dialog").getByLabel("What did they say?");
+    await expect(box).toBeFocused();
+    await settled(page); // the board gives focus back to the card after a drop: not over the dialog
+    await page.keyboard.type("Too junior");
+    await expect(box).toHaveValue("Too junior");
   });
 });
 

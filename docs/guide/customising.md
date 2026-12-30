@@ -96,6 +96,10 @@ kind = "closed"
 color = "dark"
 ```
 
+Moving to the stage with the id `rejected` asks for
+[their feedback](using-the-app.md#their-feedback). You can name it anything, but without that id
+there's nowhere to add feedback.
+
 The board shows stages in the order you list them; the Sankey diagram puts active stages
 first, then outcomes.
 

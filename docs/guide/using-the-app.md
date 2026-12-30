@@ -232,7 +232,8 @@ view; open the full page from there.
 
 The **board** shows a column per stage. Drag a card to move it; the usual next stages are
 highlighted while you drag. Closed stages (Rejected, Withdrawn…) are hidden unless you
-switch on *Show closed stages*, but appear while you drag so you can drop a card on them. Cards show the current interview round.
+switch on *Show closed stages*, but appear while you drag so you can drop a card on them. Dropping one on Rejected
+asks for [their feedback](#their-feedback) first. Cards show the current interview round.
 
 The list's *Route* column and each board card name the application's recruiter. Through an agency,
 the list shows "Alex Morgan · Northwind Talent" and the card "Alex Morgan". Applied directly
@@ -267,6 +268,7 @@ before this came in got the same step when you upgraded (with the `initial` stag
 Everything about one application:
 
 - **Move to…**, **Undo last move**, and its stage, current round and tags.
+- **Their feedback**, once it's been rejected (see [below](#their-feedback)).
 - **Route**: how it came about (through a recruiter at an agency, directly, a referral), with
   the recruiter, agency or company linked to their page.
 - **At a glance**: what this application needs, by the same rules as
@@ -295,6 +297,21 @@ Everything about one application:
   application's company).
 - **Log activity**: record a call, email, message or anything else on the timeline.
 - **Timeline**: every stage move, activity, interview change and offer, in order.
+
+### Their feedback
+
+Moving an application to **Rejected**, from the board, the quick view or its page, first asks
+*What did they say?* Paste their email or jot down what they told you, or leave it empty, then
+press **Move to Rejected**. **Cancel** leaves the application where it was.
+
+It then shows as *Their feedback* on the application's page and the quick view, as you wrote it,
+with **Edit** (empty it to remove it), or **Add** if there's none yet. There's one per
+application, up to 10,000 characters. Undoing the move or reopening the application keeps it, and
+if it's rejected again the dialog starts from what's there. Adding or editing it isn't activity:
+nothing goes on the timeline, and *Last activity* stays the same.
+
+It goes with the stage whose id in `config.toml` is `rejected`, whatever its name
+([Customising](customising.md#your-own-stages)).
 
 ### Waiting to hear back
 
