@@ -306,9 +306,10 @@ or quick view) asks what they said. Paste their email or note it in your own wor
 **Move to Rejected**. It's optional: leave it empty and the application still moves. **Cancel**
 leaves it where it was.
 
-The feedback shows on the application's page and quick view, exactly as you wrote it. **Edit
-feedback** changes it, and saving it empty clears it. A rejected application without any has **Add
-feedback**, for when they tell you later. It holds up to 10,000 characters.
+The feedback shows on the application's page and quick view, exactly as you wrote it (long
+feedback folds, with **Show all**). **Edit feedback** changes it, and saving it empty clears it. A
+rejected application without any has **Add feedback**, for when they tell you later. It holds up
+to 10,000 characters.
 
 If you undo the rejection or reopen the application, the feedback stays. If it's rejected again,
 the dialog starts with what you have, to keep, change or clear.

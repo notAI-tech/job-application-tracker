@@ -129,3 +129,19 @@ test("a click outside closes the dialog only while there's nothing to lose", asy
   await expect(asking).toBeHidden();
   expect((await app.read()).stage).toBe("applied");
 });
+
+test("long feedback folds, and opens in full", async ({ page, request }) => {
+  const app = await add(request);
+  const lines = Array.from({ length: 60 }, (_, i) => `Line ${i + 1} of their email.`).join("\n");
+  const moved = await request.post(`/api/v1/applications/${app.id}/move`, {
+    data: { to_stage: "rejected", rejection_feedback: lines },
+  });
+  expect(moved.ok()).toBe(true);
+  await page.goto(`/applications/${app.id}`);
+  const next = page.getByRole("heading", { name: "At a glance" });
+  await expect(next).toBeInViewport();
+  await page.getByRole("button", { name: "Show all" }).click();
+  await expect(next).not.toBeInViewport();
+  await page.getByRole("button", { name: "Show less" }).click();
+  await expect(next).toBeInViewport();
+});

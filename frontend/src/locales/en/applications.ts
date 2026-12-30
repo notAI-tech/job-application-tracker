@@ -106,6 +106,9 @@ export default {
     add: "Add feedback",
     edit: "Edit feedback",
     save: "Save feedback",
+    // Under feedback too long to show in full.
+    showAll: "Show all",
+    showLess: "Show less",
     // The dialog's title and its button.
     moveTitle: "Move to {{stage}}",
     where: "{{company}}: {{role}}",

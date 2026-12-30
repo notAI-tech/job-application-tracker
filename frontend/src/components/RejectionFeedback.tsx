@@ -1,4 +1,4 @@
-import { Button, Card, Group, Modal, Stack, Text, Textarea, Title } from "@mantine/core";
+import { Button, Card, Group, Modal, Spoiler, Stack, Text, Textarea, Title } from "@mantine/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -141,9 +141,12 @@ export function RejectionFeedbackCard({ app }: { app: ApplicationDetail }) {
           </Button>
         </Group>
         {feedback ? (
-          <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {feedback}
-          </Text>
+          // A pasted email can be long: folded, the rest of the page stays in reach.
+          <Spoiler maxHeight={200} showLabel={t("rejection.showAll")} hideLabel={t("rejection.showLess")}>
+            <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+              {feedback}
+            </Text>
+          </Spoiler>
         ) : (
           <Text size="sm" c="dimmed">
             {t("rejection.none")}
