@@ -94,12 +94,15 @@ export function RejectModal({
 }) {
   const { t } = useTranslation("applications");
   const move = useMoveApplication();
+  // As it was when the dialog opened: an empty box clears only feedback you could see in it, not
+  // some saved in another tab since.
+  const [before] = useState(app.rejection_feedback);
   const title = t("rejection.moveTo", { stage: stageName(stage) });
   return (
     <FeedbackModal
       title={title}
       app={app}
-      hint={app.rejection_feedback ? t("rejection.fromBefore") : t("rejection.optional")}
+      hint={before ? t("rejection.fromBefore") : t("rejection.optional")}
       confirm={title}
       loading={move.isPending}
       onClose={onClose}
@@ -109,7 +112,7 @@ export function RejectModal({
             id: app.id,
             to_stage: stage.id,
             stageName: stage.name,
-            rejectionFeedback: feedbackToSend(text, app.rejection_feedback),
+            rejectionFeedback: feedbackToSend(text, before),
           },
           {
             onSuccess: () => {

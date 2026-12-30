@@ -212,6 +212,22 @@ test("moved on in another tab, an open Add feedback keeps what you typed", async
   await expect(editDialog(page).getByLabel(box)).toHaveValue("Still typing");
 });
 
+test("an empty confirm doesn't clear feedback saved in another tab meanwhile", async ({ page, request }) => {
+  const app = await add(request, "Feedback Two Tabs Co", "rejected");
+  await request.post(`/api/v1/applications/${app.id}/move`, { data: { to_stage: "applied" } });
+  await page.clock.install();
+  await page.goto(`/applications/${app.id}`);
+  await move(page, "Rejected");
+  await expect(rejectDialog(page).getByLabel(box)).toHaveValue("");
+  await request.put(`/api/v1/applications/${app.id}/rejection-feedback`, { data: { feedback: "Elsewhere" } });
+  await page.clock.runFor(120_000);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+  await expect(page.getByText("Elsewhere")).toBeVisible();
+  await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+  await expect.poll(async () => (await app.read()).stage).toBe("rejected");
+  expect((await app.read()).rejection_feedback).toBe("Elsewhere");
+});
+
 test("long feedback is folded until you ask for all of it", async ({ page, request }) => {
   const app = await add(request, "Feedback Long Co", "rejected");
   const long = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join("\n");
