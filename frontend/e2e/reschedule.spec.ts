@@ -361,6 +361,12 @@ test.describe("the button is wherever a booked round shows", () => {
     await page.goto("/applications");
     await page.getByRole("row").filter({ hasText: "From Quick View Co" }).click();
     const drawer = page.getByRole("dialog").filter({ hasText: "From Quick View Co" });
+    // Escape is the dialog's own: the quick view stays open behind it.
+    await openDialog(page, label, drawer);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".mantine-Modal-content")).toBeHidden();
+    await page.waitForTimeout(500); // long enough for the quick view to have closed
+    await expect(drawer).toBeVisible();
     const dialog = await openDialog(page, label, drawer);
     await moveDay(page, dialog);
     await pickWho(page, dialog, "Both of us");

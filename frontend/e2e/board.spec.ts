@@ -276,6 +276,26 @@ test.describe("dragging with the mouse", () => {
     await expect(page.getByRole("dialog")).toBeHidden();
   });
 
+  test("a failed drop on Rejected puts the card back and keeps the feedback", async ({
+    page,
+    request,
+    problems,
+  }) => {
+    problems.allow(/\/move|ERR_FAILED/);
+    await addCard(page, request, "Drag Refused Ltd", "Drag Refused");
+    await page.route("**/move", (route) => route.abort());
+    await drag(page, card(page, "Drag Refused Ltd", "Drag Refused"), "Rejected", "Drag Refused Ltd");
+    const dialog = page.getByRole("dialog", { name: "Move to Rejected" });
+    await expect(dialog).toBeVisible();
+    await settled(page);
+    await dialog.getByLabel("What did they say?").fill("Keep me");
+    await dialog.getByRole("button", { name: "Move to Rejected" }).click();
+    await expect(page.getByText("That didn't work")).toBeVisible();
+    await expect(dialog.getByLabel("What did they say?")).toHaveValue("Keep me");
+    await expect(column(page, "Applied").getByLabel("Drag Refused Ltd: Drag Refused")).toBeVisible();
+    expect(await stageOf(request, "Drag Refused")).toBe("applied");
+  });
+
   test("a failed move puts the card back and says so", async ({ page, request, problems }) => {
     problems.allow(/\/move/);
     await addCard(page, request, "Drag Fail Ltd", "Drag Fail");

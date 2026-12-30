@@ -77,7 +77,7 @@ test("the quick view: skipped on the move, added after", async ({ page, request 
   expect((await app.read()).rejection_feedback).toBe("Too junior for this one.");
 });
 
-test("a click outside doesn't throw away what you typed", async ({ page, request }) => {
+test("a click outside or Escape doesn't throw away what you typed", async ({ page, request }) => {
   const app = await add(request, "Feedback Outside Co", "rejected");
   await page.goto(`/applications/${app.id}`);
   const open = () => page.getByRole("button", { name: "Add feedback" }).click();
@@ -85,6 +85,9 @@ test("a click outside doesn't throw away what you typed", async ({ page, request
   await editDialog(page).getByLabel(box).fill("A long email, pasted");
   await page.mouse.click(20, 900);
   await page.waitForTimeout(500); // long enough for it to have closed
+  await expect(editDialog(page).getByLabel(box)).toHaveValue("A long email, pasted");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
   await expect(editDialog(page).getByLabel(box)).toHaveValue("A long email, pasted");
   await editDialog(page).getByRole("button", { name: "Cancel" }).click();
   await expect(editDialog(page)).toBeHidden();
@@ -122,6 +125,7 @@ test("Escape closes only the dialog over the quick view, and nothing while it's 
   });
   await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
   await expect(rejectDialog(page).getByRole("button", { name: "Cancel" })).toBeDisabled(); // it's saving
+  await expect(rejectDialog(page).getByLabel(box)).not.toBeEditable(); // more text wouldn't be sent
   await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
   await expect(rejectDialog(page).getByLabel(box)).toHaveValue("Slow to save");
@@ -130,6 +134,30 @@ test("Escape closes only the dialog over the quick view, and nothing while it's 
   await expect(drawer.getByText("Slow to save")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
+});
+
+test("a refresh that fails behind the dialog keeps it, and what you typed", async ({
+  page,
+  request,
+  problems,
+}) => {
+  problems.allow(/applications\/|ERR_FAILED/);
+  const app = await add(request, "Feedback Refresh Co", "rejected");
+  await page.clock.install();
+  await page.goto(`/applications/${app.id}`);
+  await page.getByRole("button", { name: "Add feedback" }).click();
+  await editDialog(page).getByLabel(box).fill("Still typing");
+  let failed = 0;
+  await page.route(`**/api/v1/applications/${app.id}`, (route) => {
+    failed += 1;
+    return route.abort();
+  });
+  // Back to the tab a while later: it refreshes, and gives up after its retries.
+  await page.clock.runFor(120_000);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+  await expect.poll(() => failed).toBeGreaterThan(0);
+  for (let i = 0; i < 6; i++) await page.clock.runFor(10_000);
+  await expect(editDialog(page).getByLabel(box)).toHaveValue("Still typing");
 });
 
 test("dropped on Rejected on the board, and kept when it's reopened and rejected again", async ({

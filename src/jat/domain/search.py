@@ -182,7 +182,7 @@ def _applications(session: Session, places: Places) -> Iterator[Candidate]:
             f"{company} · {role_title}",
             f"/applications/{app.id}",
             subtitle=" · ".join(x for x in (agency, recruiter.name if recruiter else None) if x) or None,
-            fields=[location or "", " ".join(app.tags or []), description or ""],
+            fields=[location or "", " ".join(app.tags or []), description or "", app.rejection_feedback or ""],
             updated=app.updated_at,
             archived=app.archived,
         )

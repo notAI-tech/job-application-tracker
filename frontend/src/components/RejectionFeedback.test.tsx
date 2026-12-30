@@ -2,10 +2,12 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "../api/client";
 import { App } from "../App";
 import { makeRouter } from "../router";
 import { mockApi, row, WORKFLOW } from "../test/mockApi";
 import { feedbackToSend, REJECTION_FEEDBACK_MAX } from "../utils/rejection";
+import { showsLoadError } from "./ApplicationDrawer";
 
 const detail = (overrides: Record<string, unknown> = {}) => ({
   ...row(),
@@ -151,7 +153,7 @@ describe("the feedback on an application", () => {
     const { drawer } = await open(detail(rejected));
     fireEvent.click(within(drawer).getByRole("button", { name: "Add feedback" }));
     const dialog = await screen.findByRole("dialog", { name: "Rejection feedback" });
-    expect(within(dialog).queryByText("Leave it empty to remove it.")).toBeNull(); // nothing to remove
+    expect(within(dialog).queryByText("Empty it to remove it.")).toBeNull(); // nothing to remove
     const box = within(dialog).getByLabelText("What did they say?");
     // An emoji is one character to the server, though two to JavaScript.
     fireEvent.change(box, { target: { value: "🙂".repeat(REJECTION_FEEDBACK_MAX) } });
@@ -169,4 +171,13 @@ it("sends feedback with a move when there's some, or some to clear", () => {
   expect(feedbackToSend("", "Earlier")).toBe("");
   expect(feedbackToSend(" ", null)).toBeUndefined();
   expect(feedbackToSend("", undefined)).toBeUndefined(); // an older server
+});
+
+it("shows a failed refresh only when there's nothing to keep, or it's deleted", () => {
+  const app = { id: "a1" };
+  const gone = new ApiError({ detail: "Application not found", code: "application_not_found" });
+  expect(showsLoadError(app, null)).toBe(false);
+  expect(showsLoadError(app, new TypeError("Failed to fetch"))).toBe(false);
+  expect(showsLoadError(undefined, new TypeError("Failed to fetch"))).toBe(true);
+  expect(showsLoadError(app, gone)).toBe(true);
 });

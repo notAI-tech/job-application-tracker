@@ -17,6 +17,7 @@ import { i18n } from "../i18n";
 import { roundLabel } from "../utils/rounds";
 import { formatDateTime } from "../utils/time";
 import { useToday } from "../utils/useToday";
+import { useKeepsEscape } from "./quickViewEscape";
 
 const PICKER = "YYYY-MM-DD HH:mm:ss";
 
@@ -218,6 +219,7 @@ function SetNewTimeModal({ interview, onClose }: { interview: Reschedulable; onC
   const { t } = useTranslation(["interviews", "common"]);
   const save = useSaveInterview();
   const keep = useKeepOldTime();
+  useKeepsEscape();
   const [when, setWhen] = useState<string | null>(null);
   const busy = save.isPending || keep.isPending;
   const moved = when !== null && !dayjs(when).isSame(dayjs(interview.starts_at), "minute");
@@ -280,6 +282,7 @@ function SetNewTimeModal({ interview, onClose }: { interview: Reschedulable; onC
 export function RescheduleModal({ interview, onClose }: { interview: Reschedulable; onClose: () => void }) {
   const { t } = useTranslation(["interviews", "common"]);
   const save = useSaveInterview();
+  useKeepsEscape();
   const [when, setWhen] = useState<string | null>(
     interview.starts_at ? dayjs(interview.starts_at).format(PICKER) : null,
   );

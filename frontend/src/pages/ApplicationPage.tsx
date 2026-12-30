@@ -30,6 +30,7 @@ import {
   ApplicationSummary,
   ApplicationTimeline,
   LogActivity,
+  showsLoadError,
 } from "../components/ApplicationDrawer";
 import { AtAGlance } from "../components/AtAGlance";
 import { AttachmentsCard } from "../components/Attachments";
@@ -270,7 +271,7 @@ function RoleCard({ app }: { app: ApplicationDetail }) {
 export function ApplicationPage() {
   const { t } = useTranslation("applications");
   const { appId } = useParams({ from: "/applications/$appId" });
-  const { data: app, isLoading, isError, error } = useApplication(appId);
+  const { data: app, isLoading, error } = useApplication(appId);
   const router = useRouter();
 
   return (
@@ -291,7 +292,7 @@ export function ApplicationPage() {
           />
         )}
       </Group>
-      {isError ? (
+      {showsLoadError(app, error) ? (
         <ApplicationLoadError error={error} />
       ) : isLoading || !app ? (
         <Loader />

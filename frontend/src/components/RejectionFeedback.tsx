@@ -41,9 +41,9 @@ function FeedbackModal({
       onClose={onClose}
       title={title}
       size="lg"
-      // While saving, nothing closes it: if the save fails, what you typed is still here.
-      closeOnEscape={!loading}
-      // Nor does a stray click outside once you've typed something.
+      // Once you've typed something, only the buttons close it. While saving, nothing does: if the
+      // save fails, what you typed is still here.
+      closeOnEscape={!loading && text === initial}
       closeOnClickOutside={!loading && text === initial}
       withCloseButton={!loading}
     >
@@ -59,6 +59,7 @@ function FeedbackModal({
           minRows={4}
           maxRows={16}
           data-autofocus
+          readOnly={loading} // the save has what you'd typed by then
           value={text}
           error={tooLong ? t("rejection.tooLong", { count: length, max: REJECTION_FEEDBACK_MAX }) : undefined}
           onChange={(e) => setText(e.currentTarget.value)}
@@ -153,6 +154,11 @@ export function RejectionFeedbackCard({ app }: { app: ApplicationDetail }) {
         ) : (
           <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
             {feedback}
+          </Text>
+        )}
+        {feedback !== null && app.stage !== REJECTED && (
+          <Text size="xs" c="dimmed">
+            {t("rejection.notNow")}
           </Text>
         )}
       </Stack>

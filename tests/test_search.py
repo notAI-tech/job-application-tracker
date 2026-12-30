@@ -115,3 +115,14 @@ def test_search_across_everything(client, seeded):
     assert _search(client, "nothing-matches-this") == []
     assert len(_search(client, "contoso", limit=1)) == 1
     assert client.get("/api/v1/search", params={"q": ""}).status_code == 422
+
+
+def test_rejection_feedback_finds_its_application(client, seeded):
+    app = post(client, "/api/v1/applications", {"role_id": seeded["role"]["id"], "stage": "rejected"})
+    r = client.put(
+        f"/api/v1/applications/{app['id']}/rejection-feedback", json={"feedback": "They wanted more Erlang on call."}
+    )
+    assert r.status_code == 200, r.text
+    [hit] = _search(client, "erlang")
+    assert (hit["kind"], hit["link"]) == ("application", f"/applications/{app['id']}")
+    assert "more Erlang" in hit["snippet"]
