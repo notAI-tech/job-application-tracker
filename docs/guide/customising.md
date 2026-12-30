@@ -96,6 +96,10 @@ kind = "closed"
 color = "dark"
 ```
 
+Moving an application to the stage with the id `rejected` asks for their
+[feedback](using-the-app.md#rejection-feedback), so keep that id if you want it (the `name` can be
+anything).
+
 The board shows stages in the order you list them; the Sankey diagram puts active stages
 first, then outcomes.
 

@@ -98,6 +98,22 @@ export default {
     loadFailed: "Couldn't load this application",
     somethingWrong: "Something went wrong.",
   },
+  // What they said when they turned you down: asked for on a move to Rejected, then a card on the
+  // application. {{stage}} is Rejected, or your own name for it.
+  rejection: {
+    title: "Rejection feedback",
+    none: "Did they say why? Add what they told you.",
+    add: "Add feedback",
+    edit: "Edit feedback",
+    save: "Save feedback",
+    // The dialog's title and its button.
+    moveTitle: "Move to {{stage}}",
+    where: "{{company}}: {{role}}",
+    label: "What did they say?",
+    optionalLabel: "What did they say? (optional)",
+    placeholder: "Paste their email, or note what they told you",
+    tooLong: "That's too long: {{max}} characters at most.",
+  },
   // The route line, with the recruiter, agency and company linked to their pages.
   routeLine: {
     throughAgency: "Through an agency",

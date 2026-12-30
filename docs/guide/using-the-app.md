@@ -233,6 +233,7 @@ view; open the full page from there.
 The **board** shows a column per stage. Drag a card to move it; the usual next stages are
 highlighted while you drag. Closed stages (Rejected, Withdrawn…) are hidden unless you
 switch on *Show closed stages*, but appear while you drag so you can drop a card on them. Cards show the current interview round.
+Dropping one on *Rejected* asks for their [feedback](#rejection-feedback) first.
 
 The list's *Route* column and each board card name the application's recruiter. Through an agency,
 the list shows "Alex Morgan · Northwind Talent" and the card "Alex Morgan". Applied directly
@@ -269,6 +270,8 @@ Everything about one application:
 - **Move to…**, **Undo last move**, and its stage, current round and tags.
 - **Route**: how it came about (through a recruiter at an agency, directly, a referral), with
   the recruiter, agency or company linked to their page.
+- **Rejection feedback**, once it's been rejected: what they told you (see
+  [Rejection feedback](#rejection-feedback)).
 - **At a glance**: what this application needs, by the same rules as
   [Today](#today-home) (a reply to read, to-dos due by today or undated, an offer to
   answer in the next two weeks, a round waiting for an outcome, a follow-up due, gone quiet,
@@ -295,6 +298,23 @@ Everything about one application:
   application's company).
 - **Log activity**: record a call, email, message or anything else on the timeline.
 - **Timeline**: every stage move, activity, interview change and offer, in order.
+
+### Rejection feedback
+
+Moving an application to *Rejected* (dragging its card on the board, or **Move to…** on its page
+or quick view) asks what they said. Paste their email or note it in your own words, then
+**Move to Rejected**. It's optional: leave it empty and the application still moves. **Cancel**
+leaves it where it was.
+
+The feedback shows on the application's page and quick view, exactly as you wrote it. **Edit
+feedback** changes it, and saving it empty clears it. A rejected application without any has **Add
+feedback**, for when they tell you later. It holds up to 10,000 characters.
+
+If you undo the rejection or reopen the application, the feedback stays. If it's rejected again,
+the dialog starts with what you have, to keep, change or clear.
+
+Feedback goes with the stage whose id is `rejected`, whatever its name. If your own
+[stages](customising.md#your-own-stages) have no stage with that id, you aren't asked.
 
 ### Waiting to hear back
 

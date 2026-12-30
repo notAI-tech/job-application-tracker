@@ -237,10 +237,41 @@ test.describe("dragging with the mouse", () => {
   }) => {
     await addCard(page, request, "Drag Closed Ltd", "Drag Closed");
     await expect(column(page, "Rejected")).toBeHidden();
-    await drag(page, card(page, "Drag Closed Ltd", "Drag Closed"), "Rejected", "Drag Closed Ltd");
-    await expect(page.getByText("Drag Closed Ltd moved to Rejected")).toBeVisible();
-    await expect.poll(() => stageOf(request, "Drag Closed")).toBe("rejected");
+    await drag(page, card(page, "Drag Closed Ltd", "Drag Closed"), "Withdrawn", "Drag Closed Ltd");
+    await expect(page.getByText("Drag Closed Ltd moved to Withdrawn")).toBeVisible();
+    await expect.poll(() => stageOf(request, "Drag Closed")).toBe("withdrawn");
     await expect(card(page, "Drag Closed Ltd", "Drag Closed")).toBeHidden();
+  });
+
+  test("dropping on Rejected asks for feedback first, and Cancel leaves the card be", async ({
+    page,
+    request,
+  }) => {
+    await addCard(page, request, "Drag Reject Ltd", "Drag Reject");
+    const asking = page.getByRole("dialog", { name: "Move to Rejected" });
+    await drag(page, card(page, "Drag Reject Ltd", "Drag Reject"), "Rejected", "Drag Reject Ltd");
+    await settled(page); // dnd-kit swallows clicks for 50 ms after a drop
+    await asking.getByRole("button", { name: "Cancel" }).click();
+    await expect(asking).toBeHidden();
+    await expect(column(page, "Applied").getByLabel("Drag Reject Ltd: Drag Reject")).toBeVisible();
+    expect(await stageOf(request, "Drag Reject")).toBe("applied");
+
+    await drag(page, card(page, "Drag Reject Ltd", "Drag Reject"), "Rejected", "Drag Reject Ltd");
+    await settled(page);
+    await asking.getByLabel("What did they say? (optional)").fill("Wanted more Go.");
+    await expect(page.getByText("Drag Reject Ltd moved to Rejected")).toBeHidden();
+    await asking.getByRole("button", { name: "Move to Rejected" }).click();
+    await expect(page.getByText("Drag Reject Ltd moved to Rejected")).toBeVisible();
+    await expect(card(page, "Drag Reject Ltd", "Drag Reject")).toBeHidden();
+    const moved = (await (await request.get("/api/v1/applications")).json()) as {
+      role_title: string;
+      stage: string;
+      rejection_feedback: string | null;
+    }[];
+    expect(moved.find((r) => r.role_title === "Drag Reject")).toMatchObject({
+      stage: "rejected",
+      rejection_feedback: "Wanted more Go.",
+    });
   });
 
   test("a short drag that comes back to its own column doesn't open the card", async ({ page, request }) => {
@@ -287,6 +318,11 @@ test.describe("at a normal window width", () => {
       timeout: 15_000,
     });
     await page.mouse.up();
+    // Dropped on Rejected, it asks for feedback first.
+    await settled(page);
+    const reject = page.getByRole("button", { name: "Move to Rejected" });
+    if (/is over Rejected|dropped on Rejected/.test((await said(page).textContent()) ?? ""))
+      await reject.click();
     await expect.poll(() => stageOf(request, "Drag Far")).toMatch(/rejected|withdrawn|ghosted/);
   });
 });

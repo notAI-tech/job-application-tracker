@@ -47,6 +47,7 @@ import { ago, formatDate, formatDateTime } from "../utils/time";
 import { AtAGlance } from "./AtAGlance";
 import { DuplicateWarning } from "./DuplicateWarning";
 import { RoundBadge } from "./Interviews";
+import { REJECTED, RejectionFeedbackCard, RejectModal } from "./RejectionFeedback";
 import { RescheduleButton } from "./Reschedule";
 import { StageBadge } from "./StageBadge";
 import { ApplicationWaiting } from "./Waiting";
@@ -155,15 +156,21 @@ export function ApplicationSummary({
   const names = new Map([...stages.values()].map((s) => [s.id, s.name]));
   const move = useMoveApplication();
   const undo = useUndoMove();
+  const [rejecting, setRejecting] = useState(false);
   // Usual next stages first; with any-to-any moves, every other stage follows.
   const usual = app.allowed_next.filter((id) => app.suggested_next.includes(id));
   const others = app.allowed_next.filter((id) => !app.suggested_next.includes(id));
+  const shownName = (stageId: string) => stageName({ id: stageId, name: names.get(stageId) ?? stageId });
   const moveItem = (stageId: string) => (
     <Menu.Item
       key={stageId}
-      onClick={() => move.mutate({ id: app.id, to_stage: stageId, stageName: names.get(stageId) })}
+      onClick={() =>
+        stageId === REJECTED
+          ? setRejecting(true) // asks for their feedback first
+          : move.mutate({ id: app.id, to_stage: stageId, stageName: names.get(stageId) })
+      }
     >
-      {stageName({ id: stageId, name: names.get(stageId) ?? stageId })}
+      {shownName(stageId)}
     </Menu.Item>
   );
   return (
@@ -238,6 +245,13 @@ export function ApplicationSummary({
           <ApplicationWaiting id={app.id} since={app.awaiting_reply_since} toRead={app.reply_to_read_since} />
         )}
       </Group>
+      {rejecting && (
+        <RejectModal
+          app={app}
+          stage={{ name: names.get(REJECTED), shown: shownName(REJECTED) }}
+          onClose={() => setRejecting(false)}
+        />
+      )}
       <Stack gap={4}>
         <Text size="sm">
           <Trans t={t} i18nKey="summary.route" components={{ b: <b />, route: <RouteLine app={app} /> }} />
@@ -329,6 +343,7 @@ export function ApplicationDrawer({ id, onClose }: { id: string | null; onClose:
       ) : (
         <Stack>
           <ApplicationSummary app={app} canReschedule />
+          <RejectionFeedbackCard key={app.id} app={app} />
           <AtAGlance app={app} />
           <Button
             component={Link}

@@ -165,12 +165,18 @@ export function useMoveApplication() {
       note?: string;
       appNote?: "no_reply";
       stageName?: string;
+      /** Only with a move to Rejected; empty clears what's there, left out it stays. */
+      rejectionFeedback?: string;
     }) =>
       unwrap(
         await api.POST("/api/v1/applications/{app_id}/move", {
           // In the query, which an older server ignores: it saves `note` as typed, and the button still works.
           params: { path: { app_id: args.id }, query: args.appNote ? { app_note: args.appNote } : {} },
-          body: { to_stage: args.to_stage, note: args.note ?? null },
+          body: {
+            to_stage: args.to_stage,
+            note: args.note ?? null,
+            rejection_feedback: args.rejectionFeedback, // undefined isn't sent
+          },
         }),
       ),
     // Move the card straight away (the board would otherwise snap back until the refetch).
@@ -197,6 +203,22 @@ export function useUndoMove() {
   return useMutation({
     mutationFn: async (id: string) =>
       unwrap(await api.POST("/api/v1/applications/{app_id}/undo", { params: { path: { app_id: id } } })),
+    onSuccess: refresh,
+    onError: notifyError,
+  });
+}
+
+/** Add, edit or clear (null) what they said when they turned you down. */
+export function useSaveRejectionFeedback() {
+  const refresh = useApplicationInvalidation();
+  return useMutation({
+    mutationFn: async (args: { id: string; feedback: string | null }) =>
+      unwrap(
+        await api.PUT("/api/v1/applications/{app_id}/rejection-feedback", {
+          params: { path: { app_id: args.id } },
+          body: { feedback: args.feedback },
+        }),
+      ),
     onSuccess: refresh,
     onError: notifyError,
   });

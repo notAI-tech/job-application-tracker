@@ -101,6 +101,7 @@ export function row(overrides: Record<string, unknown> = {}) {
     recruiter_name: "Alex Recruiter",
     stage_name: "Applied",
     stage_kind: "active",
+    rejection_feedback: null,
     days_since_activity: 10,
     stale: true,
     ...overrides,
