@@ -84,6 +84,20 @@ describe("moving to Rejected", () => {
     );
   });
 
+  it("says where the text came from when it was rejected before, and clears it when emptied", async () => {
+    const { calls, drawer } = await open(detail({ rejection_feedback: "Earlier" }), {
+      "POST /api/v1/applications/a1/move": detail(rejected),
+    });
+    const dialog = await toRejected(drawer);
+    expect(within(dialog).getByText(/^This is what you saved before/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/^Optional/)).toBeNull();
+    const box = within(dialog).getByLabelText("What did they say?");
+    expect(box).toHaveValue("Earlier");
+    fireEvent.change(box, { target: { value: "" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Move to Rejected" }));
+    await waitFor(() => expect(writes(calls)[0]?.body).toMatchObject({ rejection_feedback: "" }));
+  });
+
   it("moves nothing when cancelled", async () => {
     const { calls, drawer } = await open(detail());
     const dialog = await toRejected(drawer);
@@ -122,10 +136,22 @@ describe("the feedback on an application", () => {
     await waitFor(() => expect(writes(calls).map((c) => c.body)).toEqual([{ feedback: "Edited" }]));
   });
 
+  it("keeps what you typed when the save fails", async () => {
+    const { calls, drawer } = await open(detail(rejected)); // the save has no mock: a 404
+    fireEvent.click(within(drawer).getByRole("button", { name: "Add feedback" }));
+    const dialog = await screen.findByRole("dialog", { name: "Rejection feedback" });
+    fireEvent.change(within(dialog).getByLabelText("What did they say?"), { target: { value: "Keep me" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(writes(calls)).toHaveLength(1));
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeEnabled());
+    expect(within(dialog).getByLabelText("What did they say?")).toHaveValue("Keep me");
+  });
+
   it("says when it's too long instead of cutting it short", async () => {
     const { drawer } = await open(detail(rejected));
     fireEvent.click(within(drawer).getByRole("button", { name: "Add feedback" }));
     const dialog = await screen.findByRole("dialog", { name: "Rejection feedback" });
+    expect(within(dialog).queryByText("Leave it empty to remove it.")).toBeNull(); // nothing to remove
     const box = within(dialog).getByLabelText("What did they say?");
     // An emoji is one character to the server, though two to JavaScript.
     fireEvent.change(box, { target: { value: "🙂".repeat(REJECTION_FEEDBACK_MAX) } });

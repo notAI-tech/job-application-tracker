@@ -20,7 +20,7 @@ function FeedbackModal({
 }: {
   title: string;
   app: ApplicationRow;
-  hint: string;
+  hint?: string;
   confirm: string;
   loading: boolean;
   onSave: (text: string) => void;
@@ -94,7 +94,7 @@ export function RejectModal({
     <FeedbackModal
       title={title}
       app={app}
-      hint={t("rejection.optional")}
+      hint={app.rejection_feedback ? t("rejection.fromBefore") : t("rejection.optional")}
       confirm={title}
       loading={move.isPending}
       onClose={onClose}
@@ -156,7 +156,7 @@ export function RejectionFeedbackCard({ app }: { app: ApplicationDetail }) {
         <FeedbackModal
           title={t("rejection.title")}
           app={app}
-          hint={t("rejection.clearHint")}
+          hint={feedback === null ? undefined : t("rejection.clearHint")}
           confirm={t("common:actions.save")}
           loading={save.isPending}
           onClose={() => setEditing(false)}

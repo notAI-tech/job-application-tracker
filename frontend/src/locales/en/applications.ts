@@ -108,6 +108,8 @@ export default {
     label: "What did they say?",
     placeholder: "Their feedback, in their words or yours",
     optional: "Optional: leave it empty if they gave none. You can add or edit it later.",
+    // Instead of "optional" when it has feedback already, from being rejected before.
+    fromBefore: "This is what you saved before. Keep it, change it, or empty it to remove it.",
     clearHint: "Leave it empty to remove it.",
     tooLong_one: "That's {{count, number}} character: the most it can keep is {{max, number}}",
     tooLong_other: "That's {{count, number}} characters: the most it can keep is {{max, number}}",
