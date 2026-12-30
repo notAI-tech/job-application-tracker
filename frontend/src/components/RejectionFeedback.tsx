@@ -1,5 +1,5 @@
 import { Button, Group, Modal, Paper, Stack, Text, Textarea } from "@mantine/core";
-import { useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ApplicationDetail } from "../api/client";
@@ -10,6 +10,12 @@ import { stageName } from "../utils/stageName";
 export const REJECTED = "rejected";
 /** The API's limit (REJECTION_FEEDBACK_MAX in api/schemas.py), in characters as it counts them. */
 const MAX_LENGTH = 10_000;
+
+/**
+ * Told when a feedback dialog opens and closes. The quick view is a dialog too, and Esc reaches
+ * both: it stops listening while one is open, or it would close and take what you typed with it.
+ */
+export const FeedbackDialogOpen = createContext<(open: boolean) => void>(() => {});
 
 type FeedbackApplication = Pick<
   ApplicationDetail,
@@ -39,6 +45,11 @@ function FeedbackModal({
   const { t } = useTranslation(["applications", "common"]);
   const saved = app.rejection_feedback ?? "";
   const [text, setText] = useState(saved);
+  const setOpen = useContext(FeedbackDialogOpen);
+  useEffect(() => {
+    setOpen(true);
+    return () => setOpen(false);
+  }, [setOpen]);
   // Said, not cut short: maxLength would silently drop the end of a pasted email.
   const over = Array.from(text).length - MAX_LENGTH;
   return (

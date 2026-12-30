@@ -213,6 +213,52 @@ test.describe("their feedback", () => {
     expect((await app.read()).stage).toBe("applied");
   });
 
+  test("going Back to another application doesn't take the dialog along", async ({ page, request }) => {
+    const first = await openNew(page, request);
+    // The same job again, so each page links to the other.
+    await openNew(page, request, { company_name: first.company, role_title: first.role });
+    await page.locator(`a[href="/applications/${first.id}"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(first.id));
+    await move(page, "Rejected");
+    await dialog(page).getByLabel("What did they say?").fill("About the first one");
+    await page.goBack();
+    await expect(page).not.toHaveURL(new RegExp(first.id));
+    await expect(dialog(page)).toBeHidden();
+  });
+
+  test("Esc in the quick view closes only the dialog, and nothing while it saves", async ({
+    page,
+    request,
+    problems,
+  }) => {
+    problems.allow(/\/move/);
+    const app = await openNew(page, request);
+    let fail = () => {};
+    const held = new Promise<void>((done) => (fail = done));
+    await page.route("**/move", async (route) => {
+      await held;
+      await route.fulfill({ status: 500, json: { detail: "Server says no" } });
+    });
+    await page.goto("/applications");
+    await page.getByText(app.company, { exact: true }).click();
+    const quickView = page.getByRole("dialog", { name: "Application", exact: true });
+    await move(page, "Rejected");
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+    await expect(quickView).toBeVisible();
+
+    await move(page, "Rejected");
+    await dialog(page).getByLabel("What did they say?").fill("A long email");
+    await dialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+    await page.keyboard.press("Escape");
+    fail();
+    await expect(page.getByText("That didn't work")).toBeVisible();
+    await expect(dialog(page).getByLabel("What did they say?")).toHaveValue("A long email");
+    await dialog(page).getByRole("button", { name: "Cancel" }).click();
+    await page.keyboard.press("Escape");
+    await expect(quickView).toBeHidden();
+  });
+
   test("the quick view has it too", async ({ page, request }) => {
     const app = await openNew(page, request, { stage: "rejected" });
     await page.goto("/applications");

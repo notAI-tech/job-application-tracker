@@ -298,7 +298,7 @@ export function ApplicationPage() {
         <Grid gap="lg">
           <Grid.Col span={{ base: 12, md: 8 }}>
             <Stack>
-              <ApplicationSummary app={app} />
+              <ApplicationSummary key={app.id} app={app} />
               <AtAGlance app={app} />
               {/* keyed by id, not updated_at: other changes (archive, moves) keep unsaved edits */}
               <DetailsCard key={app.id} app={app} />

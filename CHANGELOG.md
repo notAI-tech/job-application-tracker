@@ -7,7 +7,7 @@ Numbers in brackets are pull requests.
 
 ## 1.15.0 (2026-12-30)
 
-- **Their feedback when they turn you down:** moving an application to Rejected (on the board, the quick view or its page) asks what they said. It's optional, and nothing moves until you confirm. It then shows as *Their feedback* on the quick view and the application's page, where you can add, edit or remove it any time. It goes with the stage whose id is `rejected`, whatever you call it. Rebuild the frontend after updating (#1).
+- **Their feedback when they turn you down:** moving an application to Rejected (on the board, the quick view or its page) asks what they said. It's optional, and nothing moves until you confirm. It then shows as *Their feedback* on the quick view and the application's page, where you can edit or remove it, or add it later while the application is at Rejected. It goes with the stage whose id is `rejected`, whatever you call it. Rebuild the frontend after updating (#1).
 
 ## 1.14.0 (2026-11-02)
 

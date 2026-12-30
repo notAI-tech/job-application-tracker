@@ -305,7 +305,8 @@ Moving an application to **Rejected**, from the board, the quick view or its pag
 press **Move to Rejected**. **Cancel** leaves the application where it was.
 
 It then shows as *Their feedback* on the application's page and the quick view, as you wrote it,
-with **Edit** (empty it to remove it), or **Add** if there's none yet. There's one per
+with **Edit** (empty it to remove it), or, while it's at Rejected, **Add** if
+there's none yet. There's one per
 application, up to 10,000 characters. Undoing the move or reopening the application keeps it, and
 if it's rejected again the dialog starts from what's there. Adding or editing it isn't activity:
 nothing goes on the timeline, and *Last activity* stays the same.

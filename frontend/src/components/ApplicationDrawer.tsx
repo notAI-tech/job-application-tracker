@@ -47,7 +47,7 @@ import { ago, formatDate, formatDateTime } from "../utils/time";
 import { AtAGlance } from "./AtAGlance";
 import { DuplicateWarning } from "./DuplicateWarning";
 import { RoundBadge } from "./Interviews";
-import { REJECTED, RejectionFeedback, RejectModal } from "./RejectionFeedback";
+import { FeedbackDialogOpen, REJECTED, RejectionFeedback, RejectModal } from "./RejectionFeedback";
 import { RescheduleButton } from "./Reschedule";
 import { StageBadge } from "./StageBadge";
 import { ApplicationWaiting } from "./Waiting";
@@ -142,7 +142,10 @@ function LogActivity({ id }: { id: string }) {
   );
 }
 
-/** Title, company, badges, move/undo and key facts. Used by the drawer and the full page. */
+/**
+ * Title, company, badges, move/undo and key facts. Used by the drawer and the full page, keyed by
+ * application: a dialog open on one must not carry over to the next.
+ */
 export function ApplicationSummary({
   app,
   canReschedule = false, // for the quick view: the application's page has it on each round
@@ -247,7 +250,7 @@ export function ApplicationSummary({
       {rejecting && (
         <RejectModal app={app} stage={names.get(REJECTED) ?? REJECTED} onClose={() => setRejecting(false)} />
       )}
-      <RejectionFeedback key={app.id} app={app} />
+      <RejectionFeedback app={app} />
       <Stack gap={4}>
         <Text size="sm">
           <Trans t={t} i18nKey="summary.route" components={{ b: <b />, route: <RouteLine app={app} /> }} />
@@ -330,15 +333,25 @@ export { LogActivity };
 export function ApplicationDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { t } = useTranslation("applications");
   const { data: app, isLoading, isError, error } = useApplication(id);
+  const [dialogOpen, setDialogOpen] = useState(false);
   return (
-    <Drawer opened={!!id} onClose={onClose} position="right" size="lg" title={t("summary.drawerTitle")}>
+    <Drawer
+      opened={!!id}
+      onClose={onClose}
+      closeOnEscape={!dialogOpen}
+      position="right"
+      size="lg"
+      title={t("summary.drawerTitle")}
+    >
       {isError ? (
         <ApplicationLoadError error={error} />
       ) : isLoading || !app ? (
         <Loader />
       ) : (
         <Stack>
-          <ApplicationSummary app={app} canReschedule />
+          <FeedbackDialogOpen value={setDialogOpen}>
+            <ApplicationSummary key={app.id} app={app} canReschedule />
+          </FeedbackDialogOpen>
           <AtAGlance app={app} />
           <Button
             component={Link}
