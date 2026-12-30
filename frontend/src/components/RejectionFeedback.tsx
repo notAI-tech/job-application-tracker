@@ -1,9 +1,10 @@
-import { Button, Group, Modal, Paper, Stack, Text, Textarea } from "@mantine/core";
+import { Button, Group, Modal, Paper, Spoiler, Stack, Text, Textarea } from "@mantine/core";
 import { createContext, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ApplicationDetail } from "../api/client";
 import { useMoveApplication, useSaveRejectionFeedback } from "../api/hooks";
+import { formatNumber } from "../utils/format";
 import { stageName } from "../utils/stageName";
 
 /** The stage that takes feedback, by its id, whatever it's called (REJECTED in domain/workflow.py). */
@@ -42,7 +43,7 @@ function FeedbackModal({
   onSave: (feedback: string) => void;
   onClose: () => void;
 }) {
-  const { t } = useTranslation(["applications", "common"]);
+  const { t, i18n } = useTranslation(["applications", "common"]);
   const saved = app.rejection_feedback ?? "";
   const [text, setText] = useState(saved);
   const setOpen = useContext(FeedbackDialogOpen);
@@ -76,7 +77,11 @@ function FeedbackModal({
           maxRows={16}
           data-autofocus
           value={text}
-          error={over > 0 ? t("rejection.tooLong", { count: over }) : undefined}
+          error={
+            over > 0
+              ? t("rejection.tooLong", { count: over, limit: formatNumber(MAX_LENGTH, i18n.language) })
+              : undefined
+          }
           onChange={(e) => setText(e.currentTarget.value)}
         />
         <Group justify="flex-end">
@@ -115,7 +120,7 @@ export function RejectModal({
     <FeedbackModal
       app={app}
       title={t("rejection.moveTitle", { stage: name })}
-      hint={t("rejection.moveHint")}
+      hint={app.rejection_feedback ? t("rejection.moveAgainHint") : t("rejection.moveHint")}
       confirm={t("rejection.move", { stage: name })}
       loading={move.isPending}
       onClose={onClose}
@@ -167,14 +172,16 @@ export function RejectionFeedback({ app }: { app: ApplicationDetail }) {
           {feedback ? t("rejection.edit") : t("rejection.add")}
         </Button>
       </Group>
-      <Text
-        size="sm"
-        mt={4}
-        c={feedback ? undefined : "dimmed"}
-        style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-      >
-        {feedback || t("rejection.none")}
-      </Text>
+      {/* A pasted email can be long: it mustn't push the rest of the application off the screen. */}
+      <Spoiler maxHeight={200} mt={4} showLabel={t("rejection.showAll")} hideLabel={t("rejection.showLess")}>
+        <Text
+          size="sm"
+          c={feedback ? undefined : "dimmed"}
+          style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+        >
+          {feedback || t("rejection.none")}
+        </Text>
+      </Spoiler>
       {editing && (
         <FeedbackModal
           app={app}

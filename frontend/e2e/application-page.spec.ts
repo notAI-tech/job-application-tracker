@@ -268,8 +268,53 @@ test.describe("their feedback", () => {
     await expect(page.getByText("That didn't work")).toBeVisible();
     await expect(dialog(page).getByLabel("What did they say?")).toHaveValue("A long email");
     await dialog(page).getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog(page)).toBeHidden();
     await page.keyboard.press("Escape");
     await expect(quickView).toBeHidden();
+  });
+
+  test("editing from the quick view: Esc closes only the dialog, and a failed save keeps the text", async ({
+    page,
+    request,
+    problems,
+  }) => {
+    problems.allow(/\/rejection-feedback/);
+    const app = await openNew(page, request, { stage: "rejected" });
+    await page.goto("/applications");
+    await page.getByText(app.company, { exact: true }).click();
+    const add = feedback(page).getByRole("button", { name: "Add their feedback" });
+    const box = dialog(page).getByLabel("What did they say?");
+    await add.click();
+    await expect(box).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toBeHidden();
+    await expect(add).toBeVisible();
+
+    await page.route("**/rejection-feedback", (route) =>
+      route.fulfill({ status: 500, json: { detail: "Server says no" } }),
+    );
+    await add.click();
+    await box.fill("A long email");
+    await dialog(page).getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("That didn't work")).toBeVisible();
+    await expect(box).toHaveValue("A long email");
+    expect(await saved(request, app.id)).toBeNull();
+  });
+
+  test("long feedback is cut short until you ask for all of it", async ({ page, request }) => {
+    const app = await openNew(page, request, { stage: "rejected" });
+    const long = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join("\n");
+    const put = await request.put(`/api/v1/applications/${app.id}/rejection-feedback`, {
+      data: { feedback: long },
+    });
+    expect(put.ok()).toBe(true);
+    await page.reload();
+    const height = async () => (await feedback(page).boundingBox())?.height ?? 0;
+    await expect(feedback(page).getByRole("button", { name: "Show all" })).toBeVisible();
+    expect(await height()).toBeLessThan(320);
+    await feedback(page).getByRole("button", { name: "Show all" }).click();
+    await expect.poll(height).toBeGreaterThan(1000);
+    await expect(feedback(page).getByRole("button", { name: "Show less" })).toBeVisible();
   });
 
   test("the quick view has it too", async ({ page, request }) => {

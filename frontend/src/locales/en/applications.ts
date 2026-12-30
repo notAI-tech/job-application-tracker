@@ -103,6 +103,9 @@ export default {
   rejection: {
     title: "Their feedback",
     none: "No feedback added.",
+    // Under feedback too long to show in full.
+    showAll: "Show all",
+    showLess: "Show less",
     add: "Add",
     addNamed: "Add their feedback",
     addHint: "Kept as you write it",
@@ -111,12 +114,14 @@ export default {
     editHint: "Kept as you write it; empty it to remove it",
     moveTitle: "Move to {{stage}}",
     moveHint: "Optional: you can add or change it later on the application",
+    // Rejected again, with feedback from before already filled in.
+    moveAgainHint: "From last time: change it, or empty it to remove it",
     move: "Move to {{stage}}",
     where: "{{role}} at {{company}}",
     label: "What did they say?",
     placeholder: "Paste their email, or jot down what they told you",
-    tooLong_one: "{{count}} character too long",
-    tooLong_other: "{{count}} characters too long",
+    tooLong_one: "{{count}} character over the limit of {{limit}}",
+    tooLong_other: "{{count}} characters over the limit of {{limit}}",
   },
   // The route line, with the recruiter, agency and company linked to their pages.
   routeLine: {

@@ -97,6 +97,7 @@ describe("moving to Rejected", () => {
     const { sent } = await openPage(detail({ rejection_feedback: "First time" }));
     const dialog = await reject();
     expect(box(dialog)).toHaveValue("First time");
+    expect(within(dialog).getByText(/empty it to remove it/)).toBeInTheDocument();
     type(dialog, "");
     press(dialog, "Move to Rejected");
     await closed();
@@ -141,7 +142,7 @@ describe("their feedback on an application", () => {
     type(dialog, "✓".repeat(9_999) + "🎉"); // 10,000 characters as the API counts them
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeEnabled();
     type(dialog, "x".repeat(10_002));
-    expect(within(dialog).getByText("2 characters too long")).toBeInTheDocument();
+    expect(within(dialog).getByText("2 characters over the limit of 10,000")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
