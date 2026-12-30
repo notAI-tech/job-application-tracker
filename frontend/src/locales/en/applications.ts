@@ -114,6 +114,9 @@ export default {
     tooLong_one: "That's {{count, number}} character: the most it can keep is {{max, number}}",
     tooLong_other: "That's {{count, number}} characters: the most it can keep is {{max, number}}",
     none: "None yet. If they told you why, keep it here.",
+    // Long feedback is folded; these open and close it.
+    showAll: "Show all of it",
+    showLess: "Show less",
     // Under the feedback when it isn't at Rejected any more (reopened, or the move undone).
     notNow: "From when it was rejected. It isn't at Rejected now.",
     add: "Add feedback",

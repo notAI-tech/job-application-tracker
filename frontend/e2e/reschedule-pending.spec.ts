@@ -259,3 +259,19 @@ test("Cancel saves nothing, and Keep the old time takes the mark back", async ({
   await expect.poll(async () => (await todosOf(request, appId)).length).toBe(0); // unchanged, so deleted
   await expect(page.getByRole("button", { name: `Reschedule ${label}` })).toBeVisible();
 });
+
+test("Escape in Set new time closes the dialog, not the quick view behind it", async ({ page, request }) => {
+  const { round, label } = await bookedRound(request, "Pending Escape Co", "Panel");
+  const marked = await request.post(`${API}/interviews/${round.id}/needs-new-time`, { data: { by: "me" } });
+  expect(marked.ok()).toBe(true);
+  await page.goto("/applications");
+  await page.getByRole("row").filter({ hasText: "Pending Escape Co" }).click();
+  const drawer = page.getByRole("dialog", { name: "Application" });
+  await drawer.getByRole("button", { name: `Set a new time for ${label}` }).click();
+  const dialog = page.locator(".mantine-Modal-content");
+  await expect(dialog.getByLabel("New time", { exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.waitForTimeout(500); // long enough for the quick view to have closed
+  await expect(drawer).toBeVisible();
+});

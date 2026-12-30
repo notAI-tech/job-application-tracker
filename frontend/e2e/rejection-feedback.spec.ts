@@ -160,6 +160,20 @@ test("a refresh that fails behind the dialog keeps it, and what you typed", asyn
   await expect(editDialog(page).getByLabel(box)).toHaveValue("Still typing");
 });
 
+test("long feedback is folded until you ask for all of it", async ({ page, request }) => {
+  const app = await add(request, "Feedback Long Co", "rejected");
+  const long = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join("\n");
+  await request.put(`/api/v1/applications/${app.id}/rejection-feedback`, { data: { feedback: long } });
+  await page.goto(`/applications/${app.id}`);
+  const next = page.getByRole("heading", { name: "At a glance" });
+  await expect(page.getByRole("button", { name: "Show all of it" })).toBeVisible();
+  await expect(next).toBeInViewport();
+  await page.getByRole("button", { name: "Show all of it" }).click();
+  await expect(next).not.toBeInViewport();
+  await page.getByRole("button", { name: "Show less" }).click();
+  await expect(next).toBeInViewport();
+});
+
 test("dropped on Rejected on the board, and kept when it's reopened and rejected again", async ({
   page,
   request,
