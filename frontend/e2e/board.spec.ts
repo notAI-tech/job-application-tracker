@@ -238,7 +238,9 @@ test.describe("dragging with the mouse", () => {
     await addCard(page, request, "Drag Closed Ltd", "Drag Closed");
     await expect(column(page, "Rejected")).toBeHidden();
     await drag(page, card(page, "Drag Closed Ltd", "Drag Closed"), "Rejected", "Drag Closed Ltd");
-    // It asks for their feedback first; none is fine.
+    // It asks for their feedback first; none is fine. (dnd-kit swallows clicks for 50 ms after a drop.)
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await settled(page);
     await page.getByRole("dialog").getByRole("button", { name: "Move to Rejected" }).click();
     await expect(page.getByText("Drag Closed Ltd moved to Rejected")).toBeVisible();
     await expect.poll(() => stageOf(request, "Drag Closed")).toBe("rejected");

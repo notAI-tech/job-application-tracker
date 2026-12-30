@@ -77,6 +77,61 @@ test("the quick view: skipped on the move, added after", async ({ page, request 
   expect((await app.read()).rejection_feedback).toBe("Too junior for this one.");
 });
 
+test("a click outside doesn't throw away what you typed", async ({ page, request }) => {
+  const app = await add(request, "Feedback Outside Co", "rejected");
+  await page.goto(`/applications/${app.id}`);
+  const open = () => page.getByRole("button", { name: "Add feedback" }).click();
+  await open();
+  await editDialog(page).getByLabel(box).fill("A long email, pasted");
+  await page.mouse.click(20, 900);
+  await page.waitForTimeout(500); // long enough for it to have closed
+  await expect(editDialog(page).getByLabel(box)).toHaveValue("A long email, pasted");
+  await editDialog(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(editDialog(page)).toBeHidden();
+  // With nothing typed, there's nothing to lose.
+  await open();
+  await expect(editDialog(page).getByLabel(box)).toBeFocused();
+  await page.mouse.click(20, 900);
+  await expect(editDialog(page)).toBeHidden();
+  expect((await app.read()).rejection_feedback).toBeNull();
+});
+
+test("Escape closes only the dialog over the quick view, and nothing while it's saving", async ({
+  page,
+  request,
+}) => {
+  await add(request, "Feedback Saving Co");
+  await page.goto("/applications");
+  await page.getByRole("row").filter({ hasText: "Feedback Saving Co" }).click();
+  const drawer = page.getByRole("dialog", { name: "Application" });
+  await expect(drawer.getByRole("heading", { name: "Feedback Role" })).toBeVisible();
+  await move(page, "Rejected");
+  // Escape in the dialog is the dialog's own: the quick view stays, and it closes on the next one.
+  await expect(rejectDialog(page).getByLabel(box)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(rejectDialog(page)).toBeHidden();
+  await page.waitForTimeout(500); // long enough for the quick view to have closed
+  await expect(drawer).toBeVisible();
+  await move(page, "Rejected");
+  await rejectDialog(page).getByLabel(box).fill("Slow to save");
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route("**/move", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+  await expect(rejectDialog(page).getByRole("button", { name: "Cancel" })).toBeDisabled(); // it's saving
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  await expect(rejectDialog(page).getByLabel(box)).toHaveValue("Slow to save");
+  release();
+  await expect(rejectDialog(page)).toBeHidden();
+  await expect(drawer.getByText("Slow to save")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+});
+
 test("dropped on Rejected on the board, and kept when it's reopened and rejected again", async ({
   page,
   request,
@@ -87,15 +142,18 @@ test("dropped on Rejected on the board, and kept when it's reopened and rejected
   const card = page.getByLabel("Feedback Board Co: Feedback Role");
   await card.scrollIntoViewIfNeeded();
   const start = (await card.boundingBox())!;
-  await page.mouse.move(start.x + 40, start.y + 15);
+  await page.mouse.move(start.x + start.width / 2, start.y + 15); // its middle: what decides the column it's over
   await page.mouse.down();
-  await page.mouse.move(start.x + 60, start.y + 25, { steps: 4 });
+  await page.mouse.move(start.x + start.width / 2 + 12, start.y + 25, { steps: 4 });
   await expect(async () => {
     const end = (await page.getByLabel("Rejected column", { exact: true }).boundingBox())!;
     await page.mouse.move(end.x + end.width / 2, end.y + 30, { steps: 8 });
     await expect(page.locator("[id^=DndLiveRegion]")).toContainText("is over Rejected.", { timeout: 300 });
   }).toPass({ timeout: 6_000 });
   await page.mouse.up();
+  // For 50 ms after a drop, dnd-kit swallows clicks and clears selections: faster than anyone types.
+  await expect(rejectDialog(page).getByLabel(box)).toBeFocused();
+  await page.waitForTimeout(300);
   await rejectDialog(page).getByLabel(box).fill(FEEDBACK);
   await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
   await expect(page.getByText("Feedback Board Co moved to Rejected")).toBeVisible();

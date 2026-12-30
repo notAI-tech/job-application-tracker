@@ -304,7 +304,7 @@ Everything about one application:
 Moving an application to *Rejected* opens a dialog asking **What did they say?**, wherever you
 move it from: the board, or *Move to…* on its page or quick view. It's optional: leave it empty if
 they gave none. Nothing changes until you press **Move to Rejected**; **Cancel** leaves the
-application where it was.
+application where it was. Once you've typed something, a click outside the dialog doesn't close it.
 
 The feedback then shows on the application's page and quick view, kept as you wrote it (plain
 text, up to 10,000 characters). **Edit feedback** changes it, and saving it empty removes it. If you

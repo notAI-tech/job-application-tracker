@@ -51,6 +51,7 @@ import { RoundBadge } from "./Interviews";
 import { RejectionFeedbackCard, RejectModal } from "./RejectionFeedback";
 import { RescheduleButton } from "./Reschedule";
 import { StageBadge } from "./StageBadge";
+import { QuickViewDialogs } from "./quickViewEscape";
 import { ApplicationWaiting } from "./Waiting";
 
 const ACTIVITY_ICONS: Record<string, typeof IconNote> = {
@@ -334,32 +335,43 @@ export { LogActivity };
 export function ApplicationDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
   const { t } = useTranslation("applications");
   const { data: app, isLoading, isError, error } = useApplication(id);
+  const [dialogs, setDialogs] = useState(0);
+  const [countDialog] = useState(() => (by: 1 | -1) => setDialogs((n) => n + by));
   return (
-    <Drawer opened={!!id} onClose={onClose} position="right" size="lg" title={t("summary.drawerTitle")}>
+    <Drawer
+      opened={!!id}
+      onClose={onClose}
+      closeOnEscape={dialogs === 0}
+      position="right"
+      size="lg"
+      title={t("summary.drawerTitle")}
+    >
       {isError ? (
         <ApplicationLoadError error={error} />
       ) : isLoading || !app ? (
         <Loader />
       ) : (
-        <Stack>
-          <ApplicationSummary app={app} canReschedule />
-          <RejectionFeedbackCard key={app.id} app={app} />
-          <AtAGlance app={app} />
-          <Button
-            component={Link}
-            to={`/applications/${app.id}`}
-            variant="light"
-            size="xs"
-            rightSection={<IconExternalLink size={14} />}
-            onClick={onClose}
-          >
-            {t("summary.openFullPage")}
-          </Button>
-          <Divider label={t("log.title")} labelPosition="left" />
-          <LogActivity key={app.id} id={app.id} />
-          <Divider label={t("timeline.title")} labelPosition="left" />
-          <ApplicationTimeline app={app} />
-        </Stack>
+        <QuickViewDialogs value={countDialog}>
+          <Stack>
+            <ApplicationSummary app={app} canReschedule />
+            <RejectionFeedbackCard key={app.id} app={app} />
+            <AtAGlance app={app} />
+            <Button
+              component={Link}
+              to={`/applications/${app.id}`}
+              variant="light"
+              size="xs"
+              rightSection={<IconExternalLink size={14} />}
+              onClick={onClose}
+            >
+              {t("summary.openFullPage")}
+            </Button>
+            <Divider label={t("log.title")} labelPosition="left" />
+            <LogActivity key={app.id} id={app.id} />
+            <Divider label={t("timeline.title")} labelPosition="left" />
+            <ApplicationTimeline app={app} />
+          </Stack>
+        </QuickViewDialogs>
       )}
     </Drawer>
   );

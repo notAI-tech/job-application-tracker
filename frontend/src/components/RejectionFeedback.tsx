@@ -7,6 +7,7 @@ import type { ApplicationDetail, ApplicationRow } from "../api/client";
 import { useMoveApplication, useSaveRejectionFeedback, type WorkflowStage } from "../api/hooks";
 import { REJECTED, REJECTION_FEEDBACK_MAX, feedbackToSend } from "../utils/rejection";
 import { stageName } from "../utils/stageName";
+import { useKeepsEscape } from "./quickViewEscape";
 
 /** What they said, in one box. Nothing is saved until you confirm. */
 function FeedbackModal({
@@ -27,7 +28,9 @@ function FeedbackModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation(["applications", "common"]);
-  const [text, setText] = useState(app.rejection_feedback ?? "");
+  useKeepsEscape();
+  const [initial] = useState(app.rejection_feedback ?? "");
+  const [text, setText] = useState(initial);
   // Counted as the server does (characters, not UTF-16 units), and never cut short: a pasted
   // email that's too long says so instead of losing its end.
   const length = [...text].length;
@@ -40,7 +43,8 @@ function FeedbackModal({
       size="lg"
       // While saving, nothing closes it: if the save fails, what you typed is still here.
       closeOnEscape={!loading}
-      closeOnClickOutside={!loading}
+      // Nor does a stray click outside once you've typed something.
+      closeOnClickOutside={!loading && text === initial}
       withCloseButton={!loading}
     >
       <Stack>
