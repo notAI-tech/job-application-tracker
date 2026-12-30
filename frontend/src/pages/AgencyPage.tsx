@@ -33,12 +33,13 @@ import { DeleteButton } from "../components/DeleteButton";
 import { EditNameModal } from "../components/EditNameModal";
 import { ContactFormModal } from "../components/ContactFormModal";
 import { StageBadge } from "../components/StageBadge";
+import { showsLoadError } from "../utils/loadError";
 import { ago } from "../utils/time";
 
 export function AgencyPage() {
   const { t } = useTranslation("people");
   const { agencyId } = useParams({ from: "/agencies/$agencyId" });
-  const { data, isLoading, isError } = useAgencySummary(agencyId);
+  const { data, isLoading, error } = useAgencySummary(agencyId);
   const { data: workflow } = useWorkflow();
   const stages = stageLookup(workflow);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export function AgencyPage() {
   const [editingName, setEditingName] = useState(false);
   const updateAgency = useUpdateAgency();
 
-  if (isError) return <Alert color="red">{t("agency.loadFailed")}</Alert>;
+  if (showsLoadError(data, error)) return <Alert color="red">{t("agency.loadFailed")}</Alert>;
   if (isLoading || !data) return <Loader />;
   const { agency, recruiters, applications } = data;
 

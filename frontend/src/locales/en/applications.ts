@@ -118,7 +118,7 @@ export default {
     showAll: "Show all of it",
     showLess: "Show less",
     // Under the feedback when it isn't at Rejected any more (reopened, or the move undone).
-    notNow: "From when it was rejected. It isn't at Rejected now.",
+    notNow: "From an earlier rejection.",
     add: "Add feedback",
     edit: "Edit feedback",
   },

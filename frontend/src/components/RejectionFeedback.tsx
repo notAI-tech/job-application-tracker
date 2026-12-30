@@ -132,7 +132,8 @@ export function RejectionFeedbackCard({ app }: { app: ApplicationDetail }) {
   const [editing, setEditing] = useState(false);
   const save = useSaveRejectionFeedback();
   const feedback = app.rejection_feedback ?? null; // an older server sends none
-  if (feedback === null && app.stage !== REJECTED) return null;
+  // Kept while you're typing, even if a refresh finds it moved on (in another tab, say).
+  if (feedback === null && app.stage !== REJECTED && !editing) return null;
   return (
     <Card withBorder>
       <Stack gap="sm">
@@ -152,8 +153,8 @@ export function RejectionFeedbackCard({ app }: { app: ApplicationDetail }) {
             {t("rejection.none")}
           </Text>
         ) : (
-          // A pasted email folds after a dozen or so lines, so the rest of the page stays in reach.
-          <Spoiler maxHeight={260} showLabel={t("rejection.showAll")} hideLabel={t("rejection.showLess")}>
+          // A pasted email folds after 13 lines, so the rest of the page stays in reach.
+          <Spoiler maxHeight={264} showLabel={t("rejection.showAll")} hideLabel={t("rejection.showLess")}>
             <Text size="sm" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
               {feedback}
             </Text>

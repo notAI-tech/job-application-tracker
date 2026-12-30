@@ -30,7 +30,8 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { PersonMarks } from "./GhostMark";
-import { ApiError, type ApiEvent, type ApplicationDetail } from "../api/client";
+import type { ApiEvent, ApplicationDetail } from "../api/client";
+import { showsLoadError } from "../utils/loadError";
 import { errorText } from "../api/notifyError";
 import { eventText, movedRoundText, moveLine } from "./eventText";
 import {
@@ -319,15 +320,6 @@ export function ApplicationTimeline({ app }: { app: ApplicationDetail }) {
       })}
     </Timeline>
   );
-}
-
-/**
- * Whether to show the error instead of the application. A refresh that fails keeps what's there,
- * with any dialog open on it and what you've typed; one that finds it deleted says so.
- */
-export function showsLoadError(app: unknown, error: unknown): boolean {
-  if (!error) return false;
-  return !app || (error instanceof ApiError && error.code === "application_not_found");
 }
 
 export function ApplicationLoadError({ error }: { error: unknown }) {

@@ -34,6 +34,7 @@ import { TodosCard } from "../components/Todos";
 import { RolesCard } from "../components/Roles";
 import { NotesCard } from "../components/Notes";
 import { StageBadge } from "../components/StageBadge";
+import { showsLoadError } from "../utils/loadError";
 import { ago } from "../utils/time";
 
 function Description({ company }: { company: Schemas["CompanyOut"] }) {
@@ -67,7 +68,7 @@ function Description({ company }: { company: Schemas["CompanyOut"] }) {
 export function CompanyPage() {
   const { t } = useTranslation(["people", "applications"]);
   const { companyId } = useParams({ from: "/companies/$companyId" });
-  const { data, isLoading, isError } = useCompanySummary(companyId);
+  const { data, isLoading, error } = useCompanySummary(companyId);
   const { data: workflow } = useWorkflow();
   const stages = stageLookup(workflow);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -76,7 +77,7 @@ export function CompanyPage() {
   const update = useUpdateCompany();
   const router = useRouter();
 
-  if (isError) return <Alert color="red">{t("company.loadFailed")}</Alert>;
+  if (showsLoadError(data, error)) return <Alert color="red">{t("company.loadFailed")}</Alert>;
   if (isLoading || !data) return <Loader />;
   const { company, applications, contacts } = data;
 

@@ -30,8 +30,8 @@ import {
   ApplicationSummary,
   ApplicationTimeline,
   LogActivity,
-  showsLoadError,
 } from "../components/ApplicationDrawer";
+import { showsLoadError } from "../utils/loadError";
 import { AtAGlance } from "../components/AtAGlance";
 import { AttachmentsCard } from "../components/Attachments";
 import { LinksCard } from "../components/Links";

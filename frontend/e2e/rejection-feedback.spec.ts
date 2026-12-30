@@ -160,6 +160,58 @@ test("a refresh that fails behind the dialog keeps it, and what you typed", asyn
   await expect(editDialog(page).getByLabel(box)).toHaveValue("Still typing");
 });
 
+for (const kind of ["companies", "agencies"] as const) {
+  test(`a refresh that fails on the ${kind} page keeps the quick view, and what you typed`, async ({
+    page,
+    request,
+    problems,
+  }) => {
+    problems.allow(/\/summary|ERR_FAILED/);
+    const made = await request.post("/api/v1/applications/quick", {
+      data: {
+        company_name: `Feedback Host ${kind}`,
+        role_title: "Feedback Role",
+        route: "agency",
+        agency_name: `Feedback Agency ${kind}`,
+        stage: "rejected",
+        tags: [],
+      },
+    });
+    expect(made.ok(), await made.text()).toBe(true);
+    const app = (await made.json()) as { company_id: string; agency_id: string };
+    const id = kind === "companies" ? app.company_id : app.agency_id;
+    await page.clock.install();
+    await page.goto(`/${kind}/${id}`);
+    await page.getByRole("row").filter({ hasText: "Feedback Role" }).click();
+    await page.getByRole("button", { name: "Add feedback" }).click();
+    await editDialog(page).getByLabel(box).fill("Still typing");
+    let failed = 0;
+    await page.route(`**/api/v1/${kind}/${id}/summary`, (route) => {
+      failed += 1;
+      return route.abort();
+    });
+    await page.clock.runFor(120_000);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+    await expect.poll(() => failed).toBeGreaterThan(0);
+    for (let i = 0; i < 6; i++) await page.clock.runFor(10_000);
+    await expect(editDialog(page).getByLabel(box)).toHaveValue("Still typing");
+  });
+}
+
+test("moved on in another tab, an open Add feedback keeps what you typed", async ({ page, request }) => {
+  const app = await add(request, "Feedback Moved Co", "rejected");
+  await page.clock.install();
+  await page.goto(`/applications/${app.id}`);
+  await page.getByRole("button", { name: "Add feedback" }).click();
+  await editDialog(page).getByLabel(box).fill("Still typing");
+  const moved = await request.post(`/api/v1/applications/${app.id}/move`, { data: { to_stage: "screen" } });
+  expect(moved.ok()).toBe(true);
+  await page.clock.runFor(120_000);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true })));
+  await expect(page.getByText("Screen", { exact: true }).first()).toBeVisible();
+  await expect(editDialog(page).getByLabel(box)).toHaveValue("Still typing");
+});
+
 test("long feedback is folded until you ask for all of it", async ({ page, request }) => {
   const app = await add(request, "Feedback Long Co", "rejected");
   const long = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join("\n");
@@ -206,6 +258,11 @@ test("dropped on Rejected on the board, and kept when it's reopened and rejected
   await move(page, "Screen");
   await expect.poll(async () => (await app.read()).stage).toBe("screen");
   await expect(page.getByText("Wanted more Go.")).toBeVisible();
+  await expect(page.getByText("From an earlier rejection.")).toBeVisible();
+  await page.getByRole("button", { name: "Edit feedback" }).click();
+  await expect(editDialog(page).getByText("Empty it to remove it.")).toBeVisible();
+  await editDialog(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(editDialog(page)).toBeHidden();
   // Rejected again: it starts from what's there, and emptying it really clears it.
   await move(page, "Rejected");
   await expect(rejectDialog(page).getByLabel(box)).toHaveValue(FEEDBACK);

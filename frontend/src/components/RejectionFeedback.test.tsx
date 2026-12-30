@@ -7,7 +7,7 @@ import { App } from "../App";
 import { makeRouter } from "../router";
 import { mockApi, row, WORKFLOW } from "../test/mockApi";
 import { feedbackToSend, REJECTION_FEEDBACK_MAX } from "../utils/rejection";
-import { showsLoadError } from "./ApplicationDrawer";
+import { showsLoadError } from "../utils/loadError";
 
 const detail = (overrides: Record<string, unknown> = {}) => ({
   ...row(),
