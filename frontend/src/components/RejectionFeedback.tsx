@@ -34,7 +34,8 @@ function FeedbackModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation(["applications", "common"]);
-  const [text, setText] = useState(app.rejection_feedback ?? "");
+  const [saved] = useState(app.rejection_feedback ?? "");
+  const [text, setText] = useState(saved);
   const over = tooLong(text);
   return (
     <Modal
@@ -43,7 +44,7 @@ function FeedbackModal({
       title={title}
       size="lg"
       closeOnEscape={!loading}
-      closeOnClickOutside={!loading}
+      closeOnClickOutside={!loading && text === saved} // a stray click mustn't lose a pasted email
       withCloseButton={!loading}
     >
       <Stack>

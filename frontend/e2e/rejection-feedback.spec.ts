@@ -113,3 +113,19 @@ test("Escape in the quick view's dialog closes only the dialog, and moves nothin
   await expect(dialog(page, "Application")).toBeVisible();
   expect((await app.read()).stage).toBe("applied");
 });
+
+test("a click outside closes the dialog only while there's nothing to lose", async ({ page, request }) => {
+  const app = await add(request);
+  await page.goto(`/applications/${app.id}`);
+  await chooseRejected(page);
+  const asking = dialog(page, "Move to Rejected");
+  const box = asking.getByLabel("What did they say? (optional)");
+  await box.fill(FEEDBACK);
+  await page.mouse.click(20, 980);
+  await page.waitForTimeout(400); // longer than the closing animation
+  await expect(box).toHaveValue(FEEDBACK);
+  await box.fill("");
+  await page.mouse.click(20, 980);
+  await expect(asking).toBeHidden();
+  expect((await app.read()).stage).toBe("applied");
+});
