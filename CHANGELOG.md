@@ -5,6 +5,10 @@ changes, a minor version for new features, a major version for anything that bre
 use it. Each version has a [GitHub release](https://github.com/waddington/job-application-tracker/releases).
 Numbers in brackets are pull requests.
 
+## 1.15.0 (2026-12-30)
+
+- **Rejection feedback:** moving an application to Rejected (dragged on the board, or *Move to…* on its page or quick view) now asks what they said. It's optional, and nothing moves until you confirm. The feedback shows on the application's page and quick view, where you can add, edit or remove it later. Rebuild the frontend after updating; from before 1.14.0, restart the tracker too.
+
 ## 1.14.0 (2026-11-02)
 
 - **Groundwork for rejection feedback:** the API can keep feedback on a rejected application (one per application, editable any time, kept as written), sent with the move to Rejected or saved later with `PUT /applications/{id}/rejection-feedback`, and applications gain `rejection_feedback`. Feedback works with the stage whose id is `rejected`. The dialog and the Insights view come in the next releases. Restarting the tracker runs migration 0017, which only adds an empty column (#209).

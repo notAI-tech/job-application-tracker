@@ -1,0 +1,115 @@
+import type { APIRequestContext, Page } from "@playwright/test";
+
+import { expect, test } from "./fixtures";
+
+// Feedback on a rejection: asked for on the move, shown on the application, edited later.
+
+const FEEDBACK = "Strong on systems design.\n\nWanted more Go.";
+
+const add = async (request: APIRequestContext, company: string, stage = "applied") => {
+  const made = await request.post("/api/v1/applications/quick", {
+    data: { company_name: company, role_title: "Feedback Role", route: "direct", stage, tags: [] },
+  });
+  expect(made.ok()).toBe(true);
+  const { id } = (await made.json()) as { id: string };
+  return {
+    id,
+    read: async () =>
+      (await (await request.get(`/api/v1/applications/${id}`)).json()) as {
+        stage: string;
+        rejection_feedback: string | null;
+      },
+  };
+};
+
+const move = async (page: Page, stage: string) => {
+  await page.getByRole("button", { name: "Move to…" }).click();
+  await page.getByRole("menuitem", { name: stage, exact: true }).click();
+};
+const rejectDialog = (page: Page) => page.getByRole("dialog", { name: "Move to Rejected" });
+const editDialog = (page: Page) => page.getByRole("dialog", { name: "Rejection feedback" });
+const box = "What did they say?";
+
+test("asked for on the move, shown on the page, then edited and removed", async ({ page, request }) => {
+  const app = await add(request, "Feedback Page Co");
+  await page.goto(`/applications/${app.id}`);
+  await expect(page.getByRole("heading", { name: "Feedback Role" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Rejection feedback" })).toBeHidden();
+
+  await move(page, "Rejected");
+  await expect(rejectDialog(page).getByLabel(box)).toBeFocused();
+  expect((await app.read()).stage).toBe("applied"); // not until it's confirmed
+  await rejectDialog(page).getByLabel(box).fill(FEEDBACK);
+  await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+  await expect(rejectDialog(page)).toBeHidden();
+  await expect(page.getByText("Wanted more Go.")).toBeVisible();
+  expect(await app.read()).toMatchObject({ stage: "rejected", rejection_feedback: FEEDBACK });
+
+  await page.reload();
+  await page.getByRole("button", { name: "Edit feedback" }).click();
+  await expect(editDialog(page).getByLabel(box)).toHaveValue(FEEDBACK);
+  await editDialog(page).getByLabel(box).fill("They hired someone local.");
+  await editDialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(editDialog(page)).toBeHidden();
+  await expect(page.getByText("They hired someone local.")).toBeVisible();
+  await expect(page.getByText("Wanted more Go.")).toBeHidden();
+
+  await page.getByRole("button", { name: "Edit feedback" }).click();
+  await editDialog(page).getByLabel(box).fill("");
+  await editDialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Add feedback" })).toBeVisible();
+  expect((await app.read()).rejection_feedback).toBeNull();
+});
+
+test("the quick view: skipped on the move, added after", async ({ page, request }) => {
+  const app = await add(request, "Feedback Quick Co");
+  await page.goto("/applications");
+  await page.getByRole("row").filter({ hasText: "Feedback Quick Co" }).click();
+  const drawer = page.getByRole("dialog", { name: "Application" });
+  await expect(drawer.getByRole("heading", { name: "Feedback Role" })).toBeVisible();
+  await move(page, "Rejected");
+  await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+  await expect(drawer.getByText("None yet. If they told you why, keep it here.")).toBeVisible();
+  await drawer.getByRole("button", { name: "Add feedback" }).click();
+  await editDialog(page).getByLabel(box).fill("Too junior for this one.");
+  await editDialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(drawer.getByText("Too junior for this one.")).toBeVisible();
+  expect((await app.read()).rejection_feedback).toBe("Too junior for this one.");
+});
+
+test("dropped on Rejected on the board, and kept when it's reopened and rejected again", async ({
+  page,
+  request,
+}) => {
+  const app = await add(request, "Feedback Board Co");
+  await page.setViewportSize({ width: 3800, height: 1000 });
+  await page.goto("/applications?view=board");
+  const card = page.getByLabel("Feedback Board Co: Feedback Role");
+  await card.scrollIntoViewIfNeeded();
+  const start = (await card.boundingBox())!;
+  await page.mouse.move(start.x + 40, start.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 60, start.y + 25, { steps: 4 });
+  await expect(async () => {
+    const end = (await page.getByLabel("Rejected column", { exact: true }).boundingBox())!;
+    await page.mouse.move(end.x + end.width / 2, end.y + 30, { steps: 8 });
+    await expect(page.locator("[id^=DndLiveRegion]")).toContainText("is over Rejected.", { timeout: 300 });
+  }).toPass({ timeout: 6_000 });
+  await page.mouse.up();
+  await rejectDialog(page).getByLabel(box).fill(FEEDBACK);
+  await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+  await expect(page.getByText("Feedback Board Co moved to Rejected")).toBeVisible();
+  expect(await app.read()).toMatchObject({ stage: "rejected", rejection_feedback: FEEDBACK });
+
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await page.goto(`/applications/${app.id}`);
+  await move(page, "Screen");
+  await expect.poll(async () => (await app.read()).stage).toBe("screen");
+  await expect(page.getByText("Wanted more Go.")).toBeVisible();
+  // Rejected again: it starts from what's there, and emptying it really clears it.
+  await move(page, "Rejected");
+  await expect(rejectDialog(page).getByLabel(box)).toHaveValue(FEEDBACK);
+  await rejectDialog(page).getByLabel(box).fill("");
+  await rejectDialog(page).getByRole("button", { name: "Move to Rejected" }).click();
+  await expect.poll(app.read).toMatchObject({ stage: "rejected", rejection_feedback: null });
+});

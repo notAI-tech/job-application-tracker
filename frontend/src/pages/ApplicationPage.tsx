@@ -40,6 +40,7 @@ import { relationLabel, relationOptions, type Relation } from "../api/peopleHook
 import { ContactFormModal } from "../components/ContactFormModal";
 import { DeleteButton } from "../components/DeleteButton";
 import { OffersCard } from "../components/Offers";
+import { RejectionFeedbackCard } from "../components/RejectionFeedback";
 import { SentDocumentsCard } from "../components/SentDocuments";
 import { InterviewsCard } from "../components/Interviews";
 
@@ -299,6 +300,7 @@ export function ApplicationPage() {
           <Grid.Col span={{ base: 12, md: 8 }}>
             <Stack>
               <ApplicationSummary app={app} />
+              <RejectionFeedbackCard key={app.id} app={app} />
               <AtAGlance app={app} />
               {/* keyed by id, not updated_at: other changes (archive, moves) keep unsaved edits */}
               <DetailsCard key={app.id} app={app} />

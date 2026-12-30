@@ -233,6 +233,7 @@ view; open the full page from there.
 The **board** shows a column per stage. Drag a card to move it; the usual next stages are
 highlighted while you drag. Closed stages (Rejected, Withdrawn…) are hidden unless you
 switch on *Show closed stages*, but appear while you drag so you can drop a card on them. Cards show the current interview round.
+Dropping a card on Rejected asks for their [feedback](#rejection-feedback) first.
 
 The list's *Route* column and each board card name the application's recruiter. Through an agency,
 the list shows "Alex Morgan · Northwind Talent" and the card "Alex Morgan". Applied directly
@@ -280,6 +281,8 @@ Everything about one application:
   application has nothing to chase, though your own to-dos on it still show, as they do on
   Today. The quick view (clicking a row in the list or a card on the board) shows it
   too.
+- **Rejection feedback**: what they said, once it's been rejected (see
+  [Rejection feedback](#rejection-feedback)).
 - **Details**: applied date, follow-up date, snooze, tags, and **Archived**.
 - **Interviews**: numbered rounds in your own words ("Round 2 · Engineering manager chat"),
   with type, time or deadline, format and link, interviewers, prep, debrief, questions asked,
@@ -295,6 +298,24 @@ Everything about one application:
   application's company).
 - **Log activity**: record a call, email, message or anything else on the timeline.
 - **Timeline**: every stage move, activity, interview change and offer, in order.
+
+### Rejection feedback
+
+Moving an application to *Rejected* opens a dialog asking **What did they say?**, wherever you
+move it from: the board, or *Move to…* on its page or quick view. It's optional: leave it empty if
+they gave none. Nothing changes until you press **Move to Rejected**; **Cancel** leaves the
+application where it was.
+
+The feedback then shows on the application's page and quick view, kept as you wrote it (plain
+text, up to 10,000 characters). **Edit feedback** changes it, and saving it empty removes it. If you
+left it out, **Add feedback** is there while the application is at Rejected, including one you added
+straight at Rejected. Editing it isn't activity: it adds nothing to the timeline.
+
+There's one per application. It stays if you undo the move or reopen the application, and if it's
+rejected again the dialog starts from what's there, for you to keep, change or empty.
+
+With [your own stages](customising.md), this goes with the stage whose id is `rejected`, whatever its
+name.
 
 ### Waiting to hear back
 

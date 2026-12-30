@@ -238,9 +238,25 @@ test.describe("dragging with the mouse", () => {
     await addCard(page, request, "Drag Closed Ltd", "Drag Closed");
     await expect(column(page, "Rejected")).toBeHidden();
     await drag(page, card(page, "Drag Closed Ltd", "Drag Closed"), "Rejected", "Drag Closed Ltd");
+    // It asks for their feedback first; none is fine.
+    await page.getByRole("dialog").getByRole("button", { name: "Move to Rejected" }).click();
     await expect(page.getByText("Drag Closed Ltd moved to Rejected")).toBeVisible();
     await expect.poll(() => stageOf(request, "Drag Closed")).toBe("rejected");
     await expect(card(page, "Drag Closed Ltd", "Drag Closed")).toBeHidden();
+  });
+
+  test("dropping on Rejected and cancelling leaves the card where it was", async ({ page, request }) => {
+    await addCard(page, request, "Drag Unsure Ltd", "Drag Unsure");
+    const moves = watchMoves(page);
+    await drag(page, card(page, "Drag Unsure Ltd", "Drag Unsure"), "Rejected", "Drag Unsure Ltd");
+    const dialog = page.getByRole("dialog", { name: "Move to Rejected" });
+    await dialog.getByLabel("What did they say?").fill("Not sure yet");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(column(page, "Applied").getByLabel("Drag Unsure Ltd: Drag Unsure")).toBeVisible();
+    await settled(page);
+    expect(moves).toEqual([]);
+    expect(await stageOf(request, "Drag Unsure")).toBe("applied");
   });
 
   test("a short drag that comes back to its own column doesn't open the card", async ({ page, request }) => {
