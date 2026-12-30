@@ -86,7 +86,7 @@ describe("moving to Rejected", () => {
     await type("🙂".repeat(FEEDBACK_MAX)); // counted as the API counts
     expect(screen.getByRole("button", { name: "Move to Rejected" })).toBeEnabled();
     await type("x".repeat(FEEDBACK_MAX + 1));
-    expect(screen.getByText(/That's too long/)).toBeInTheDocument();
+    expect(screen.getByText("That's too long: 10,000 characters at most.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Move to Rejected" })).toBeDisabled();
   });
 });

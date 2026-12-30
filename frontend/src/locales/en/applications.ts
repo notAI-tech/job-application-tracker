@@ -112,7 +112,7 @@ export default {
     label: "What did they say?",
     optionalLabel: "What did they say? (optional)",
     placeholder: "Paste their email, or note what they told you",
-    tooLong: "That's too long: {{max}} characters at most.",
+    tooLong: "That's too long: {{max, number}} characters at most.",
   },
   // The route line, with the recruiter, agency and company linked to their pages.
   routeLine: {
