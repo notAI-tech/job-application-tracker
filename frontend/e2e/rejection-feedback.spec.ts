@@ -77,6 +77,43 @@ test("a move that fails keeps what you typed", async ({ page, request, problems 
   expect(await app.read()).toEqual({ stage: "applied", rejection_feedback: null });
 });
 
+test("a failed save of added feedback keeps what you typed", async ({ page, request, problems }) => {
+  problems.allow(/\/rejection-feedback/);
+  const app = await make(request, "Feedback Save Fail Ltd", "rejected");
+  await page.goto(`/applications/${app.id}`);
+  await page.route("**/rejection-feedback", (route) =>
+    route.fulfill({ status: 500, json: { detail: "No" } }),
+  );
+  await page.getByRole("button", { name: "Add feedback" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add feedback" });
+  await dialog.getByLabel("What did they say?").fill(FEEDBACK);
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("That didn't work")).toBeVisible();
+  await expect(dialog.getByLabel("What did they say?")).toHaveValue(FEEDBACK);
+  expect((await app.read()).rejection_feedback).toBeNull();
+});
+
+test("moved from the quick view: Escape moves nothing, confirming saves the feedback", async ({
+  page,
+  request,
+}) => {
+  const app = await make(request, "Feedback Drawer Ltd");
+  await page.goto("/applications?view=list");
+  await page.getByLabel("Open Feedback Role at Feedback Drawer Ltd").click();
+  const drawer = page.getByRole("dialog", { name: "Application", exact: true });
+  const dialog = await moveToRejected(page);
+  await expect(dialog.getByLabel("What did they say?")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(drawer).toBeVisible();
+  expect((await app.read()).stage).toBe("applied");
+  await moveToRejected(page);
+  await dialog.getByLabel("What did they say?").fill("Role was filled.");
+  await dialog.getByRole("button", { name: "Move to Rejected" }).click();
+  await expect(drawer.getByText("Role was filled.")).toBeVisible();
+  expect(await app.read()).toEqual({ stage: "rejected", rejection_feedback: "Role was filled." });
+});
+
 test("in the quick view, Escape closes only the dialog, and asks before losing what you typed", async ({
   page,
   request,
