@@ -34,8 +34,10 @@ import {
   visibleColumns,
   type Column,
 } from "../utils/board";
+import { REJECTED } from "../utils/rejection";
 import { ago } from "../utils/time";
 import { RoundBadge } from "./Interviews";
+import { RejectModal } from "./RejectionFeedback";
 
 // Space picks a card up and drops it; Enter is left free to open the card.
 const KEYBOARD_CODES = { start: ["Space"], cancel: ["Escape"], end: ["Space"] };
@@ -203,6 +205,8 @@ export function Board({
     getInitialValueInEffect: false,
   });
   const move = useMoveApplication();
+  // Dropped on Rejected: it stays where it is until you confirm the dialog asking for their feedback.
+  const [rejecting, setRejecting] = useState<{ row: ApplicationRow; notice?: string } | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), // clicks still open the card
     useSensor(KeyboardSensor, { keyboardCodes: KEYBOARD_CODES }),
@@ -230,6 +234,10 @@ export function Board({
     if (plan.do === "refuse")
       notifications.show({ color: "orange", title: plan.title, message: plan.message });
     if (plan.do !== "move") return;
+    if (plan.to === REJECTED) {
+      setRejecting({ row, notice: plan.notice });
+      return;
+    }
     move.mutate({ id: row.id, to_stage: plan.to, stageName: names.get(plan.to) });
     if (plan.notice) notifications.show({ message: plan.notice });
   };
@@ -287,6 +295,14 @@ export function Board({
           )}
         </DragOverlay>
       </DndContext>
+      {rejecting && (
+        <RejectModal
+          app={rejecting.row}
+          stage={{ id: REJECTED, name: names.get(REJECTED) ?? REJECTED }}
+          onMoved={() => rejecting.notice && notifications.show({ message: rejecting.notice })}
+          onClose={() => setRejecting(null)}
+        />
+      )}
     </Stack>
   );
 }

@@ -42,6 +42,7 @@ import { DeleteButton } from "../components/DeleteButton";
 import { OffersCard } from "../components/Offers";
 import { SentDocumentsCard } from "../components/SentDocuments";
 import { InterviewsCard } from "../components/Interviews";
+import { RejectionFeedbackCard } from "../components/RejectionFeedback";
 
 const toDate = (value: string | null) => (value ? dayjs(value).format("YYYY-MM-DD") : null);
 
@@ -299,6 +300,7 @@ export function ApplicationPage() {
           <Grid.Col span={{ base: 12, md: 8 }}>
             <Stack>
               <ApplicationSummary app={app} />
+              <RejectionFeedbackCard key={`feedback:${app.id}`} app={app} />
               <AtAGlance app={app} />
               {/* keyed by id, not updated_at: other changes (archive, moves) keep unsaved edits */}
               <DetailsCard key={app.id} app={app} />

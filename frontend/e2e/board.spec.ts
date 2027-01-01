@@ -238,6 +238,8 @@ test.describe("dragging with the mouse", () => {
     await addCard(page, request, "Drag Closed Ltd", "Drag Closed");
     await expect(column(page, "Rejected")).toBeHidden();
     await drag(page, card(page, "Drag Closed Ltd", "Drag Closed"), "Rejected", "Drag Closed Ltd");
+    // It asks for their feedback first (rejection-feedback.spec.ts).
+    await page.getByRole("dialog").getByRole("button", { name: "Move to Rejected" }).click();
     await expect(page.getByText("Drag Closed Ltd moved to Rejected")).toBeVisible();
     await expect.poll(() => stageOf(request, "Drag Closed")).toBe("rejected");
     await expect(card(page, "Drag Closed Ltd", "Drag Closed")).toBeHidden();
@@ -287,7 +289,12 @@ test.describe("at a normal window width", () => {
       timeout: 15_000,
     });
     await page.mouse.up();
-    await expect.poll(() => stageOf(request, "Drag Far")).toMatch(/rejected|withdrawn|ghosted/);
+    // The scrolling decides which closed stage it lands on, and Rejected asks for feedback first.
+    await expect(async () => {
+      const confirm = page.getByRole("dialog").getByRole("button", { name: "Move to Rejected" });
+      if (await confirm.isVisible()) await confirm.click({ timeout: 500 });
+      expect(await stageOf(request, "Drag Far")).toMatch(/rejected|withdrawn|ghosted/);
+    }).toPass({ timeout: 8_000 });
   });
 });
 

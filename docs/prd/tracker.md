@@ -101,6 +101,9 @@ want. The Obsidian plugins work on plain files but aren't a web app and have no 
   Rejected, Withdrawn and Ghosted are terminal and reachable from any active stage.
 - **FR7:** Every stage change is stored as a timestamped event with an optional note. Stage
   history is never lost. Undo appends a correcting event rather than deleting one.
+- **FR7a:** Moving to Rejected asks for the feedback they gave, which is optional; nothing is saved
+  until it's confirmed. There is one per application, shown on its page and quick view, where it
+  can be added, edited or cleared later; it's kept through an undo or reopening.
 - **FR8:** Timeline events can also be manual (a call, an email, a note), attached files
   and imported emails.
 

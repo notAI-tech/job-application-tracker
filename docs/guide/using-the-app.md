@@ -233,6 +233,7 @@ view; open the full page from there.
 The **board** shows a column per stage. Drag a card to move it; the usual next stages are
 highlighted while you drag. Closed stages (Rejected, Withdrawn…) are hidden unless you
 switch on *Show closed stages*, but appear while you drag so you can drop a card on them. Cards show the current interview round.
+Dropping a card on *Rejected* asks [what they said](#rejection-feedback) first.
 
 The list's *Route* column and each board card name the application's recruiter. Through an agency,
 the list shows "Alex Morgan · Northwind Talent" and the card "Alex Morgan". Applied directly
@@ -295,6 +296,23 @@ Everything about one application:
   application's company).
 - **Log activity**: record a call, email, message or anything else on the timeline.
 - **Timeline**: every stage move, activity, interview change and offer, in order.
+
+### Rejection feedback
+
+Moving an application to *Rejected*, from its page, the quick view or the board, asks **What did
+they say?** Type or paste their feedback, or leave it empty: it's optional. Nothing moves until you
+press **Move to Rejected**, and **Cancel** leaves the application where it was.
+
+The **Rejection feedback** card on the application's page and quick view shows it as you wrote it.
+**Add feedback** or **Edit feedback** there changes it any time; emptying it clears it. It isn't
+activity, so it adds nothing to the timeline.
+
+There's one per application, up to 10,000 characters. It stays if you undo the rejection or reopen
+the application. If it's rejected again, the dialog starts with last time's feedback, to change,
+keep or clear.
+
+With your own stages, this goes with the stage whose `id` is `rejected`, whatever its name (see
+[Customising](customising.md#the-default-stages)).
 
 ### Waiting to hear back
 
