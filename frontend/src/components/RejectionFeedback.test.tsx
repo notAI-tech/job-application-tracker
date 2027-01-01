@@ -149,11 +149,13 @@ describe("the feedback on an application", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add feedback" }));
     let dialog = await screen.findByRole("dialog", { name: "Add feedback" });
     expect(within(dialog).getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(within(dialog).queryByText("Empty it to clear it.")).not.toBeInTheDocument();
     type(dialog, FEEDBACK);
     press(dialog, "Save");
     fireEvent.click(await screen.findByRole("button", { name: "Edit feedback" }));
     dialog = await screen.findByRole("dialog", { name: "Edit feedback" });
     expect(box(dialog)).toHaveValue(FEEDBACK);
+    expect(within(dialog).getByText("Empty it to clear it.")).toBeInTheDocument();
     type(dialog, "");
     press(dialog, "Save");
     expect(await screen.findByText(/Nothing added yet/)).toBeInTheDocument();

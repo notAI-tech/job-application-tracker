@@ -28,7 +28,7 @@ function FeedbackModal({
 }: {
   title: string;
   where: string;
-  hint: string;
+  hint?: string;
   initial: string;
   confirm: string;
   needsChange?: boolean; // nothing to confirm until the text changes
@@ -175,7 +175,7 @@ export function RejectionFeedbackCard({ app }: { app: ApplicationDetail }) {
         <FeedbackModal
           title={feedback === null ? t("feedback.add") : t("feedback.edit")}
           where={t("feedback.where", { company: app.company_name, role: app.role_title })}
-          hint={t("feedback.editHint")}
+          hint={feedback === null ? undefined : t("feedback.editHint")}
           initial={feedback ?? ""}
           confirm={t("common:actions.save")}
           needsChange
